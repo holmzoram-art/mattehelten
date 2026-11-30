@@ -115,7 +115,8 @@ module.exports=function({R,ok,CUR,ls,els,solve}){
   // CSS: rolig dekke etter --vf, knapp først etter dekket, stor nok på nettbrett, redusert bevegelse, hintet skjult til første feil
   {const css=fs.readFileSync(path.join(__dirname,'..','css','content.css'),'utf8');
    ok(/\.vf-cover\{[^}]*animation:vfHide \.5s ease var\(--vf,1500ms\) forwards/.test(css)&&/\.vf\.vf-re \.vf-cover\{animation-name:vfHide2;\}/.test(css),'flash: CSS: dekket tones inn etter visningstiden, og «Se igjen» starter den på nytt');
-   ok(/\.vf-again\{[^}]*min-height:48px[^}]*touch-action:manipulation[^}]*animation:vfBtn[^}]*calc\(var\(--vf/.test(css),'flash: CSS: «Se igjen» er stor nok og kommer etter dekket');
+   ok(/\.vf-again\{pointer-events:auto;min-height:44px;min-width:44px;[^}]*touch-action:manipulation/.test(css)&&/\.vf\.vf-re \.vf-again\{display:none;\}/.test(css),'flash: CSS: «Se igjen» på dekket er stor nok for en finger og blir borte etter bruk');
+   ok(/class="vf-cover"><span class="vf-eyes"[^>]*>🙈<\/span><button type="button" class="vf-again" onclick="visFlashAgain\(this\)"/.test(R("renderVis({kind:'die',n:3,flash:1500})")),'flash: «Se igjen» står på dekket (synlig bare når bildet er dekket)');
    ok(/#q-card:has\(\.vf\) \.q-hint\{display:none;\}/.test(css)&&/:has\(\.fb-box\.correct,\.fb-box\.wrong\) \.vf-cover/.test(css),'flash: CSS: hintet skjult mens bildet står, bildet tilbake etter svaret');
    ok(/prefers-reduced-motion:reduce\)\{[^\n]*\.vf-cover/.test(css)&&!/infinite/.test(css.slice(css.indexOf('Lynblikk'))),'flash: CSS: redusert bevegelse og ingen blinking');}
 

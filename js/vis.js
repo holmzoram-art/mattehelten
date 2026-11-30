@@ -102,8 +102,8 @@ window.VIS.cue=v=>{
 // qd.vis={kind:…, flash:ms} → renderVis pakker bildet inn her. Tidtakingen er ren CSS (css/content.css: animation-delay = --vf),
 // så den starter først når bildet faktisk vises (skjermen er display:none til den er aktiv). Etter svaret vises bildet igjen (CSS :has).
 function visFlash(h,ms){ms=Math.max(800,Math.min(3000,Math.round(+ms)||1500));
-  return `<div class="vf" style="--vf:${ms}ms"><div class="vf-box"><div class="vf-pic">${h}</div><div class="vf-cover" aria-hidden="true">🙈</div></div><button type="button" class="vf-again" onclick="visFlashAgain(this)" aria-label="Se bildet igjen">👀 Se igjen</button></div>`;}
-// «Se igjen» virker én gang: bildet vises like lenge en gang til (ny animasjon via .vf-re), og knappen blir borte
+  return `<div class="vf" style="--vf:${ms}ms"><div class="vf-box"><div class="vf-pic">${h}</div><div class="vf-cover"><span class="vf-eyes" aria-hidden="true">🙈</span><button type="button" class="vf-again" onclick="visFlashAgain(this)" aria-label="Se bildet igjen">👀 Se igjen</button></div></div></div>`;}
+// «Se igjen» (på dekket) virker én gang: bildet vises like lenge en gang til (ny animasjon via .vf-re), og knappen blir borte
 function visFlashAgain(b){
   try{const w=b&&b.closest?b.closest('.vf'):null;if(!w||!w.classList||w.classList.contains('vf-re'))return false;
     w.classList.add('vf-re');b.disabled=true;
@@ -120,7 +120,7 @@ window.VIS.die=v=>{const d=(Array.isArray(v.d)?v.d:[v.n]).slice(0,2).map(n=>visN
 // Hender: {a, b} fingre oppe (0–5) på venstre og høyre hånd, {a} alene = én hånd. Tommelen først, så peke-, lange-, ring- og lillefinger.
 // Tommelen peker inn mot midten (som når barnet ser på sine egne hender). Fingre oppe: class vh-up, nede (knoke): vh-dn.
 function visHand(n,mir){
-  const up=k=>k<n,F=[[28,16],[41,9],[54,13],[67,23]];let s=up(0)?'<rect class="vh-up" x="9" y="50" width="14" height="38" rx="7" transform="rotate(-30 16 88)"/>':'';
+  const up=k=>k<n,F=[[28,16],[41,9],[54,13],[67,23]];let s=up(0)?'<rect class="vh-up" x="27" y="54" width="15" height="42" rx="7.5" transform="rotate(-40 34 96)"/>':'';
   F.forEach(([x,y],i)=>{const u=up(i+1);s+=`<rect class="${u?'vh-up':'vh-dn'}" x="${x}" y="${u?y:45}" width="12" height="${u?66-y:21}" rx="6"/>`;});
   s+='<rect class="vh-palm" x="24" y="53" width="57" height="58" rx="18"/>';
   if(!up(0))s+='<rect class="vh-dn" x="30" y="73" width="31" height="13" rx="6.5"/>';

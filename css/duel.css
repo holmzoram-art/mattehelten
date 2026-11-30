@@ -1,0 +1,203 @@
+/* Mattehelten – «Utfordre pappa» (js/duel.js): knapp på klassekartet, duellskjermen, oppsett, turer, tastatur, dommer og resultat.
+   Barnet er grønt, den voksne er oransje. */
+:root{--du-k:#00e08a;--du-o:#ff9f43;}
+
+/* ---- Knappen på klassekartet ---- */
+.duel-offer{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:8px 14px;min-height:58px;text-align:left;cursor:pointer;color:#fff;font-family:'Nunito',sans-serif;
+  background:linear-gradient(135deg,rgba(0,224,138,.2),rgba(255,159,67,.28));border:2px solid rgba(255,159,67,.65);border-radius:var(--r);transition:transform .15s;}
+.duel-offer:hover{transform:scale(1.015);}
+.duel-offer:active{transform:scale(.98);}
+.duel-offer-icon{font-size:2.1rem;line-height:1;flex-shrink:0;}
+.duel-offer-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}
+.duel-offer-txt b{font-family:'Fredoka One',cursive;font-weight:400;font-size:1.12rem;line-height:1.15;}
+.duel-offer-txt span{font-size:.86rem;font-weight:800;color:#ffe0bf;}
+.duel-offer-go{font-size:1.5rem;flex-shrink:0;}
+
+/* ---- Skjermen ---- */
+#screen-duel .du-wrap{position:relative;padding:12px 12px 18px;border-radius:var(--r);background:linear-gradient(180deg,#1d1645 0%,#140f30 100%);border:2px solid rgba(255,255,255,.12);}
+.du-hdr{display:flex;align-items:center;gap:10px;}
+.du-title{flex:1;min-width:0;font-family:'Fredoka One',cursive;font-size:1.35rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.du-dots{display:flex;align-items:center;gap:4px;font-weight:900;font-size:.8rem;color:var(--muted);flex-shrink:0;}
+.du-dots i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.18);}
+.du-dots i.on{background:var(--gold);}
+.du-dots i.cur{background:#fff;box-shadow:0 0 8px #fff;}
+.du-dots span{margin-left:4px;}
+.du-wrap.du-setup-on .du-score,.du-wrap.du-setup-on .du-dots{display:none;}
+
+/* Poengtavla: den som har turen lyser */
+.du-score{display:flex;align-items:center;gap:8px;margin:10px 0 12px;}
+.du-p{flex:1;min-width:0;position:relative;display:flex;align-items:center;gap:8px;padding:6px 10px;min-height:58px;border-radius:16px;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.12);transition:border-color .25s,box-shadow .25s,background .25s,opacity .25s;opacity:.7;}
+.du-p.turn{opacity:1;}
+.du-p.kid.turn{border-color:var(--du-k);background:rgba(0,224,138,.13);box-shadow:0 0 18px rgba(0,224,138,.45);}
+.du-p.opp.turn{border-color:var(--du-o);background:rgba(255,159,67,.14);box-shadow:0 0 18px rgba(255,159,67,.45);}
+.du-av{font-size:2rem;line-height:1;flex-shrink:0;}
+.du-av[data-fig-l]{--fs:46px;}
+.du-pn{flex:1;min-width:0;font-weight:900;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.du-p.opp .du-pn{text-align:right;}
+.du-pts{font-family:'Fredoka One',cursive;font-size:1.9rem;min-width:1.2em;text-align:center;line-height:1;}
+.du-p.kid .du-pts{color:var(--du-k);}
+.du-p.opp .du-pts{color:var(--du-o);}
+.du-pts.bump{animation:duBump .55s cubic-bezier(.34,1.56,.64,1);}
+.du-plus{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-family:'Fredoka One',cursive;font-size:1.4rem;color:var(--gold);text-shadow:0 2px 0 rgba(0,0,0,.4);pointer-events:none;animation:duPlus 1s ease-out forwards;}
+.du-vs{font-family:'Fredoka One',cursive;color:var(--gold);font-size:1rem;flex-shrink:0;}
+
+/* Hvem sin tur */
+.du-turn{display:block;width:fit-content;max-width:100%;margin:0 auto 10px;padding:8px 18px;border-radius:99px;text-align:center;font-family:'Fredoka One',cursive;font-size:1.3rem;line-height:1.2;}
+.du-turn.kid{background:linear-gradient(135deg,#00b86f,var(--du-k));color:#052a1a;}
+.du-turn.opp{background:linear-gradient(135deg,#ff7a1a,#ffb347);color:#3a1600;}
+
+/* Oppgavekortet */
+.du-card{position:relative;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.15);border-radius:var(--r);padding:16px 14px;text-align:center;margin-bottom:10px;}
+.du-card.adult{border-color:rgba(255,159,67,.55);background:rgba(255,159,67,.08);}
+.tts-ok .du-card.say{padding-left:58px;padding-right:58px;}
+.du-say{position:absolute;top:10px;right:10px;}
+.du-q{font-family:'Fredoka One',cursive;font-size:2.1rem;line-height:1.25;overflow-wrap:anywhere;}
+.du-q.long{font-family:'Nunito',sans-serif;font-weight:900;font-size:1.3rem;line-height:1.35;}
+.du-vis{margin-top:10px;display:flex;justify-content:center;max-width:100%;overflow-x:auto;}
+.du-help{margin-top:10px;padding:8px 10px;border-radius:12px;background:rgba(255,217,61,.12);border:1px solid rgba(255,217,61,.45);font-weight:800;font-size:1.05rem;}
+.du-hv{margin-top:8px;display:flex;justify-content:center;max-width:100%;overflow-x:auto;}
+
+/* Tastatur */
+.du-ansrow{display:flex;justify-content:center;margin:2px 0 8px;}
+.du-ans{min-width:150px;min-height:56px;padding:6px 16px;border-radius:14px;background:rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.25);font-family:'Fredoka One',cursive;font-size:2.1rem;line-height:1.3;text-align:center;}
+.du-ans.bad{animation:duShake .4s;border-color:var(--red);}
+.du-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:420px;margin:0 auto;}
+.du-k{min-height:58px;font-family:'Fredoka One',cursive;font-size:1.55rem;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;cursor:pointer;touch-action:manipulation;transition:transform .08s,background .15s;}
+.du-k:active{transform:scale(.94);background:rgba(255,255,255,.22);}
+.du-k.fn{background:rgba(255,255,255,.04);}
+.du-k.ok{background:linear-gradient(135deg,#00b86f,var(--du-k));color:#052a1a;border-color:transparent;}
+.du-pad.wide .du-k.zero,.du-pad.wide .du-k.ok{grid-column:span 2;}
+
+/* Valgknapper */
+.du-ch{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:4px 0 10px;}
+.du-c{min-width:86px;min-height:62px;padding:10px 18px;border-radius:16px;border:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font-family:'Fredoka One',cursive;font-size:1.6rem;cursor:pointer;touch-action:manipulation;transition:transform .1s;}
+.du-c:active{transform:scale(.95);}
+.du-c.bad{opacity:.35;text-decoration:line-through;cursor:default;}
+.du-c.good{background:rgba(0,255,136,.25);border-color:var(--green);opacity:1;}
+.du-c:disabled:not(.good):not(.bad){opacity:.6;}
+
+/* Store knapper videre */
+.du-go{display:block;width:100%;max-width:420px;margin:10px auto 0;min-height:62px;padding:12px 18px;border:none;border-radius:16px;font-family:'Fredoka One',cursive;font-size:1.35rem;color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,var(--purple),var(--purple2));box-shadow:0 4px 0 rgba(0,0,0,.35);touch-action:manipulation;}
+.du-go:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.35);}
+.du-go.opp{background:linear-gradient(135deg,#ff7a1a,#ffb347);color:#3a1600;}
+.du-go.big{min-height:68px;font-size:1.55rem;background:linear-gradient(135deg,var(--red),var(--orange));animation:duGlow 2s ease-in-out infinite;}
+
+/* Den voksnes tur: intro, nedtelling, hemmelig beskjed */
+.du-intro{text-align:center;padding:10px 6px 4px;}
+.du-big{font-size:5.6rem;line-height:1.1;display:inline-block;animation:duHop 1.3s ease-in-out infinite;}
+.du-it{font-family:'Fredoka One',cursive;font-size:2.1rem;color:var(--du-o);}
+.du-is{font-weight:800;font-size:1.08rem;line-height:1.4;margin:8px auto 8px;max-width:380px;}
+.du-timer{display:flex;align-items:center;gap:10px;margin:0 0 10px;}
+.du-tbar{flex:1;height:18px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;}
+.du-tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff7a1a,#ffd93d);border-radius:99px;}
+.du-tnum{font-family:'Fredoka One',cursive;font-size:2.2rem;min-width:1.5em;text-align:center;line-height:1;}
+.du-timer.hot .du-tnum{color:var(--red);animation:duPulse .5s ease-in-out infinite alternate;}
+.du-timer.hot .du-tbar i{background:var(--red);}
+.du-secret{margin:14px auto 0;text-align:center;font-size:.72rem;font-weight:700;color:rgba(255,255,255,.4);}
+
+/* Dommer */
+.du-claim{display:flex;align-items:center;justify-content:center;gap:12px;margin:4px 0 12px;}
+.du-cav{font-size:3rem;line-height:1;flex-shrink:0;}
+.du-bubble{position:relative;background:#fff;color:#1a1a2e;font-weight:900;font-size:1.25rem;padding:10px 18px;border-radius:18px;}
+.du-bubble::before{content:'';position:absolute;left:-9px;top:50%;transform:translateY(-50%);border:9px solid transparent;border-right-color:#fff;border-left:0;}
+.du-bubble b{font-family:'Fredoka One',cursive;font-weight:400;font-size:1.8rem;color:#c2410c;}
+.du-judge{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:440px;margin:0 auto;}
+.du-yes,.du-no{min-height:100px;border-radius:20px;font-size:2.5rem;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;color:#fff;border:3px solid;touch-action:manipulation;transition:transform .1s;}
+.du-yes:active,.du-no:active{transform:scale(.95);}
+.du-yes span,.du-no span{font-family:'Fredoka One',cursive;font-size:1.3rem;}
+.du-yes{background:rgba(0,224,138,.16);border-color:var(--du-k);}
+.du-no{background:rgba(255,68,102,.16);border-color:var(--red);}
+.du-ask{text-align:center;font-family:'Fredoka One',cursive;font-size:1.4rem;margin:2px 0 4px;}
+
+/* Utfall */
+.du-res{border-radius:var(--r);padding:12px 14px;text-align:center;margin-bottom:4px;border:2px solid rgba(255,255,255,.2);}
+.du-res.good{background:rgba(0,224,138,.13);border-color:var(--du-k);}
+.du-res.gold{background:rgba(255,217,61,.15);border-color:var(--gold);box-shadow:0 0 22px rgba(255,217,61,.45);}
+.du-res.fun,.du-res.opp{background:rgba(255,159,67,.13);border-color:var(--du-o);}
+.du-res.info{background:rgba(6,214,255,.1);border-color:rgba(6,214,255,.5);}
+.du-rt{font-family:'Fredoka One',cursive;font-size:1.5rem;line-height:1.25;}
+.du-res.gold .du-rt{font-size:1.9rem;color:var(--gold);animation:duPop .55s cubic-bezier(.34,1.56,.64,1);}
+.du-rb{font-weight:800;font-size:1.05rem;margin-top:4px;line-height:1.4;}
+.du-eq{font-family:'Fredoka One',cursive;font-size:1.8rem;margin-top:6px;color:#fff;}
+
+/* Oppsett */
+.du-st{font-family:'Fredoka One',cursive;font-size:1.75rem;text-align:center;margin:8px 0 12px;}
+.du-who{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.du-wbtn{min-height:86px;border-radius:16px;border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;font-family:'Nunito',sans-serif;font-weight:900;font-size:.95rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;padding:6px 4px;touch-action:manipulation;}
+.du-wemo{font-size:2.4rem;line-height:1;}
+.du-wbtn.sel{border-color:var(--du-o);background:rgba(255,159,67,.2);box-shadow:0 0 16px rgba(255,159,67,.5);}
+.du-name{display:block;width:100%;margin:12px 0 0;padding:12px 14px;min-height:50px;border-radius:14px;border:2px solid rgba(255,255,255,.2);background:rgba(0,0,0,.25);color:#fff;font-family:'Nunito',sans-serif;font-size:1rem;font-weight:800;}
+.du-name:focus{outline:none;border-color:var(--du-o);}
+.du-how{margin:14px 0 4px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.05);font-size:.92rem;font-weight:700;line-height:1.45;color:#ddd6ff;display:flex;flex-direction:column;gap:6px;}
+.du-note{text-align:center;font-size:.82rem;color:var(--muted);font-weight:800;margin-top:10px;}
+
+/* Resultat */
+.du-final{text-align:center;}
+.du-fem{font-size:4.6rem;line-height:1.1;display:inline-block;}
+.du-fem[data-fig-l]{--fs:120px;}
+.du-ft{font-family:'Fredoka One',cursive;font-size:2.2rem;color:var(--gold);line-height:1.2;}
+.du-final.opp .du-ft{color:#ffb347;}
+.du-fs{font-weight:800;color:#ddd6ff;margin-bottom:10px;}
+.du-board{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 12px;}
+.du-bp{border-radius:18px;padding:10px 6px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.15);display:flex;flex-direction:column;align-items:center;min-width:0;}
+.du-bp.win{border-color:var(--gold);box-shadow:0 0 22px rgba(255,217,61,.5);}
+.du-bav{font-size:2.4rem;line-height:1.1;}
+.du-bn{font-weight:900;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.du-bs{font-family:'Fredoka One',cursive;font-size:3rem;line-height:1.1;}
+.du-bp.kid .du-bs{color:var(--du-k);}
+.du-bp.opp .du-bs{color:var(--du-o);}
+.du-stats{font-weight:800;font-size:.98rem;line-height:1.55;margin-bottom:8px;}
+.du-badge{display:inline-block;background:rgba(255,217,61,.18);border:2px solid var(--gold);border-radius:99px;padding:6px 14px;font-weight:900;margin:4px 0;}
+.du-coins{font-family:'Fredoka One',cursive;font-size:1.3rem;color:var(--gold);margin:4px 0;}
+.du-talk{margin:12px 0;padding:10px 12px;border-radius:14px;background:rgba(6,214,255,.1);border:1px dashed rgba(6,214,255,.55);font-weight:800;text-align:left;line-height:1.45;}
+.du-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+.du-btn{min-height:56px;padding:10px 18px;border-radius:14px;border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-family:'Fredoka One',cursive;font-size:1.15rem;cursor:pointer;touch-action:manipulation;}
+.du-btn.go{background:linear-gradient(135deg,#00b86f,var(--du-k));color:#052a1a;border-color:transparent;}
+
+/* «Avslutte duellen?» */
+.du-pop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,6,20,.85);z-index:9000;padding:16px;}
+.du-pop.show{display:flex;}
+.du-popc{background:var(--dark2);border:2px solid rgba(255,255,255,.2);border-radius:var(--r);padding:20px 18px;text-align:center;max-width:340px;width:100%;}
+.du-popt{font-family:'Fredoka One',cursive;font-size:1.55rem;}
+.du-pops{color:var(--muted);font-weight:800;margin:4px 0 14px;}
+.du-popb{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+
+@media(max-width:560px){
+  .du-q{font-size:1.85rem;}
+  .du-q.long{font-size:1.15rem;}
+  .du-k{min-height:54px;font-size:1.45rem;}
+  .du-yes,.du-no{min-height:88px;font-size:2.2rem;}
+  .du-big{font-size:4.6rem;}
+  .du-it{font-size:1.8rem;}
+  .tts-ok .du-card.say{padding-left:14px;padding-right:58px;}
+}
+@media(max-width:400px){
+  #screen-duel .du-wrap{padding:10px 8px 14px;}
+  .du-title{font-size:1.15rem;}
+  .du-dots i{width:8px;height:8px;}
+  .du-p{padding:5px 7px;gap:5px;}
+  .du-av{font-size:1.6rem;}
+  .du-av[data-fig-l]{--fs:38px;}
+  .du-pn{font-size:.82rem;}
+  .du-pts{font-size:1.6rem;}
+  .du-turn{font-size:1.12rem;padding:7px 14px;}
+  .du-wbtn{min-height:78px;font-size:.85rem;}
+  .du-wemo{font-size:2.1rem;}
+  .du-c{min-width:76px;font-size:1.45rem;padding:10px 12px;}
+  .du-bubble{font-size:1.1rem;padding:8px 14px;}
+  .du-bubble b{font-size:1.55rem;}
+  .du-ft{font-size:1.85rem;}
+}
+
+@keyframes duBump{0%{transform:scale(1)}40%{transform:scale(1.55)}100%{transform:scale(1)}}
+@keyframes duPlus{0%{opacity:0;transform:translate(-50%,6px)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-26px)}}
+@keyframes duShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes duHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes duPulse{from{transform:scale(1)}to{transform:scale(1.2)}}
+@keyframes duPop{0%{transform:scale(.4)}100%{transform:scale(1)}}
+@keyframes duGlow{0%,100%{box-shadow:0 4px 0 rgba(0,0,0,.35),0 0 10px rgba(255,107,53,.35)}50%{box-shadow:0 4px 0 rgba(0,0,0,.35),0 0 26px rgba(255,107,53,.8)}}
+@media(prefers-reduced-motion:reduce){
+  .du-pts.bump,.du-plus,.du-ans.bad,.du-big,.du-timer.hot .du-tnum,.du-res.gold .du-rt,.du-go.big{animation:none;}
+  .du-plus{display:none;}
+}

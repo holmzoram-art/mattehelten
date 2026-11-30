@@ -4,7 +4,8 @@
 //
 // Lagring: mh_rank = høyeste rang (0–4) barnet har fått/sett. Synker aldri; gamle lagringer starter fra XP-nivået.
 //          mh_fun  = {rev, fix (totalt, for vekstmerker), day, r (runder i dag), sh (siste økt-grense vist),
-//                     st (nye stjerner i dag), fx (rettet selv i dag), up:{'g:id':[fra,til]} (temaer med nye stjerner i dag)}
+//                     st (nye stjerner i dag), fx (rettet selv i dag), up:{'g:id':[fra,til]} (temaer med nye stjerner i dag),
+//                     one (etter «Én runde til»: rundetallet da «Ferdig nå? 🌙» skal komme, 0 = ingen)}
 //          prog.days (i mh_prog3) = spilledager 🌙, aldri nullstilt (startverdi: gamle prog.streak).
 // Kroker: core.js (getEvoTier/getRank/getCharEmoji/checkEvolution/showEvolution), battle.js (startGame, submitAnswer, showChest),
 //         progression.js (applyHeroDecor, pgStreakTick, pgBossResult, pgBlocked), maps.js (buildTopicMap), boss.js (seier), state.js (HUD, merker).
@@ -157,11 +158,12 @@ function funDaysInit(){
 }
 
 // ============================================================
-// DAGENS ØKT: etter getSetting('session') runder samme dag (4, 8, …) – sammendrag + «Ferdig for i dag 🌙» / «Én runde til»
+// DAGENS ØKT: etter getSetting('session') runder samme dag (4, 8, …) – sammendrag + «Ferdig for i dag 🌙» / «Én runde til».
+// «Én runde til» betyr én: etter neste runde kommer et kort, rolig «Ferdig nå? 🌙» (s.one), ikke først ved neste grense.
 // ============================================================
 function funState(){
   let s=mhLoad('mh_fun',null);if(!s||typeof s!=='object'||Array.isArray(s))s={};
-  const d=mhDay(0);if(s.day!==d)Object.assign(s,{day:d,r:0,sh:0,st:0,fx:0,up:{}});
+  const d=mhDay(0);if(s.day!==d)Object.assign(s,{day:d,r:0,sh:0,st:0,fx:0,up:{},one:0});
   if(!s.up||typeof s.up!=='object'||Array.isArray(s.up))s.up={};
   return s;
 }
@@ -179,8 +181,10 @@ function funFight(win,g,box){
   funRoundDone(null);
   if(win&&typeof pendingEvolution!=='undefined'&&pendingEvolution&&box&&box.insertAdjacentHTML){const r=pendingEvolution.rank||{};box.insertAdjacentHTML('afterbegin',`<div class="pg-pill fun-rank-pill">⬆️ Ny rang: <b>${funEsc(r.name||'')}</b></div>`);}
 }
-// Grensen som skal vises nå (4, 8, …), eller 0
-function funSessionDue(){const n=funSessionLen(),s=funState(),b=Math.floor((s.r||0)/n)*n;return b>=n&&b>(s.sh||0)?b:0;}
+// Grensen som skal vises nå (4, 8, …), eller 0. Etter «Én runde til»: rundetallet når den ene runden er ferdig.
+function funSessionDue(){const n=funSessionLen(),s=funState(),r=s.r||0,b=Math.floor(r/n)*n;if(funOneDue(s))return r;return b>=n&&b>(s.sh||0)?b:0;}
+// Er den ene runden etter «Én runde til» ferdig? (vises én gang)
+function funOneDue(s){s=s||funState();const r=s.r||0;return +s.one>0&&r>=+s.one&&r>(s.sh||0);}
 function funScr(n){const e=document.getElementById('screen-'+n);return !!(e&&e.classList&&e.classList.contains('active'));}
 // Rolig øyeblikk: resultat- eller kartskjermen, ingen andre vinduer, ingen seremoni på kartet
 function funCalm(){
@@ -212,23 +216,28 @@ function funDayEl(){
 }
 function funShowDay(){
   const b=funSessionDue();if(!b)return false;
-  const s=funState();s.sh=b;funSave(s);
+  const s=funState(),one=funOneDue(s);s.sh=b;s.one=0;funSave(s);
   const d=funToday(),p=typeof getPlayer==='function'?getPlayer():{name:'Helt'},hero=typeof getCharEmoji==='function'&&localStorage.getItem('mh_player')?getCharEmoji(getCharIdx()):p.emoji;
   const row=(i,t)=>`<div class="fun-day-row"><span class="fun-day-ic">${i}</span><span>${t}</span></div>`;
   const chip=x=>`<span class="fun-day-chip">${funEsc(x.t.icon)} ${funEsc(x.t.name)}${x.to!=null&&typeof mstStarsHTML==='function'?' '+mstStarsHTML(x.to):''}</span>`;
-  let h='';
-  if(d.stars)h+=row('⭐',`<b>${d.stars} ${d.stars===1?'ny stjerne':'nye stjerner'}!</b>`);
-  if(d.up.length)h+=funDayChips(d.up.slice().reverse(),chip); // nyeste først, alle (eller «+N til»)
-  else if(d.played.length)h+=row('🗺️','Du øvde på:')+funDayChips(d.played.slice().reverse().map(t=>({t})),chip);
-  if(d.crowns)h+=row('👑',`<b>${d.crowns===1?'Gullkrone!':d.crowns+' gullkroner!'}</b>`);
-  if(d.fixed)h+=row('💪',`Du rettet selv <b>${d.fixed}</b> ${d.fixed===1?'gang':'ganger'}!`);
-  if(d.ok)h+=row('✅',`<b>${d.ok}</b> riktige i dag`);
+  let h='',title,say;
+  if(one){title='Ferdig nå? 🌙';h=row('💪','Du klarte én runde til!');say='Du klarte én runde til! Ferdig nå?';} // etter «Én runde til»: kort og rolig
+  else{
+    if(d.stars)h+=row('⭐',`<b>${d.stars} ${d.stars===1?'ny stjerne':'nye stjerner'}!</b>`);
+    if(d.up.length)h+=funDayChips(d.up.slice().reverse(),chip); // nyeste først, alle (eller «+N til»)
+    else if(d.played.length)h+=row('🗺️','Du øvde på:')+funDayChips(d.played.slice().reverse().map(t=>({t})),chip);
+    if(d.crowns)h+=row('👑',`<b>${d.crowns===1?'Gullkrone!':d.crowns+' gullkroner!'}</b>`);
+    if(d.fixed)h+=row('💪',`Du rettet selv <b>${d.fixed}</b> ${d.fixed===1?'gang':'ganger'}!`);
+    if(d.ok)h+=row('✅',`<b>${d.ok}</b> riktige i dag`);
+    h=h||row('🌟','Du øvde godt i dag!');title=`Bra jobba i dag, ${funEsc(p.name)}!`;
+    say=`Bra jobba i dag!${d.stars?` Du fikk ${d.stars===1?'en ny stjerne':d.stars+' nye stjerner'}.`:''}${d.fixed?' Du rettet selv.':''} Vil du ta en pause?`;
+  }
   const o=funDayEl();
-  o.innerHTML=`<div class="fun-day-card">
+  o.innerHTML=`<div class="fun-day-card${one?' fun-day-one':''}">
     <div class="fun-day-lbl">🌙 Dagens økt</div>
     <div class="fun-day-hero" id="fun-day-hero">${funEsc(hero)}</div>
-    <div class="fun-day-title" id="fun-day-title">Bra jobba i dag, ${funEsc(p.name)}!</div>
-    <div class="fun-day-list">${h||row('🌟','Du øvde godt i dag!')}</div>
+    <div class="fun-day-title" id="fun-day-title">${title}</div>
+    <div class="fun-day-list">${h}</div>
     <button type="button" class="fun-day-done" onclick="funDayDone()">Ferdig for i dag 🌙</button>
     <button type="button" class="fun-day-more" onclick="funDayMore()">Én runde til ⚔️</button>
   </div>
@@ -242,8 +251,8 @@ function funShowDay(){
   if(typeof figHero==='function'){figHero(document.getElementById('fun-day-hero'),'idle');figHeroPoster(document.getElementById('fun-night-hero'));} // figur (figures.js)
   o.classList.remove('night');o.classList.add('show');
   if(typeof ttsStop==='function')try{ttsStop();}catch(e){}
-  if(typeof speak==='function')try{speak(`Bra jobba i dag!${d.stars?` Du fikk ${d.stars===1?'en ny stjerne':d.stars+' nye stjerner'}.`:''}${d.fixed?' Du rettet selv.':''} Vil du ta en pause?`);}catch(e){}
-  if(typeof tone==='function'){tone(659,.12,'triangle',.12);setTimeout(()=>tone(880,.18,'triangle',.12),110);}
+  if(typeof speak==='function')try{speak(say);}catch(e){}
+  if(typeof tone==='function'){tone(659,.12,'triangle',.12);if(!one)setTimeout(()=>tone(880,.18,'triangle',.12),110);}
   const bt=o.querySelector&&o.querySelector('.fun-day-done');if(bt&&bt.focus)try{bt.focus({preventScroll:true});}catch(e){}
   return true;
 }
@@ -264,7 +273,9 @@ function funDayEnd(){
   o.classList.remove('show','night');
   if(!funScr('grades')){if(typeof buildGradeMap==='function')buildGradeMap();showScreen('grades');}
 }
+// «Én runde til»: én runde, så «Ferdig nå? 🌙»
 function funDayMore(){
+  const s=funState();s.one=(s.r||0)+1;funSave(s);
   const o=funDayEl();o.classList.remove('show','night');
   if(typeof goFight==='function')goFight();else showScreen('grades');
 }

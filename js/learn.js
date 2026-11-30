@@ -383,7 +383,7 @@ function goFightLabel(){
 function goNextTopic(g,id){try{currentGrade=g;}catch(e){}if(id&&CUR[g]&&CUR[g].topics.some(t=>t.id===id))startTopic(g,id);else if(typeof selectGrade==='function')selectGrade(g);else showScreen('grades');}
 function goNextBoss(g){try{currentGrade=g;}catch(e){}if(typeof openBossIntro==='function'&&typeof BOSSES!=='undefined'&&BOSSES[g])openBossIntro(g);else if(typeof selectGrade==='function')selectGrade(g);}
 
-// ---- ← i kamp: «Vil du stoppe kampen?» når minst én oppgave er besvart ----
+// ---- ← i kamp: «Vil du stoppe kampen?» når minst én oppgave er besvart. Vanlig runde: «Vi husker hvor du var 🌙» (pause i battle.js) ----
 // Spørsmålet legges foran den vanlige ←-logikken (onclick i index.html og bossens lytter i boss.js): et klikk på ←
 // fanges i capture-fasen på #screen-game. «Stopp» klikker ← på nytt og slipper det gjennom.
 let bkPass=false,bkAuto=false;
@@ -396,11 +396,15 @@ function battleBackOpen(){
   bkAuto=!!(S&&S._autoT);if(bkAuto&&typeof loopDisarm==='function')loopDisarm(); // ikke gå videre til neste oppgave bak spørsmålet
   const he=document.getElementById('player-avatar'),en=document.getElementById('enemy-avatar');
   document.getElementById('bk-hero').textContent=he&&he.textContent||'🦸';document.getElementById('bk-enemy').textContent=en&&en.textContent||'👾';
+  const keep=battleBackKeeps(),sub=o.querySelector&&o.querySelector('.bk-sub');
+  if(sub)sub.textContent=keep?'Vi husker hvor du var 🌙':'Stopper du, må du begynne på nytt.'; // vanlig runde: pause uten tap (battle.js: pauseSave)
   o.classList.add('show');
   const b=document.getElementById('bk-stay');if(b&&b.focus)try{b.focus({preventScroll:true});}catch(e){}
-  if(typeof speak==='function')speak('Vil du stoppe kampen?',{grade:S&&S.grade});
+  if(typeof speak==='function')speak(keep?'Vil du stoppe kampen? Vi husker hvor du var.':'Vil du stoppe kampen?',{grade:S&&S.grade});
   return true;
 }
+// Vanlig runde (ikke boss, troll eller julekalender): «Stopp» lagrer runden, og barnet kan fortsette senere
+function battleBackKeeps(){try{return !!(S&&!S.boss&&typeof pauseSave==='function');}catch(e){return false;}}
 function battleBackClose(){const o=document.getElementById('bk-overlay');if(o)o.classList.remove('show');}
 function battleBackStay(){
   battleBackClose();
@@ -411,6 +415,7 @@ function battleBackStay(){
 function battleBackStop(){
   battleBackClose();bkAuto=false;
   if(typeof ttsStop==='function')ttsStop();
+  if(battleBackKeeps())try{pauseSave();}catch(e){} // husk runden til neste gang temaet startes
   const b=document.querySelector('#screen-game .battle-back');
   if(!b){showScreen('grades');return;}
   bkPass=true;try{b.click();}finally{bkPass=false;}

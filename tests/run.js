@@ -128,7 +128,7 @@ for(const g of Object.keys(CUR)){
         // historie/emoji: tallene i regnestykket må stå i teksten (eller som emoji-antall)
         const nums=(qd.eq.match(/\d+/g)||[]).map(Number);
         if(FUNRE.test(qd.q)&&/^[^\d]+ [+-] [^\d]+ = \?$/.test(qd.q)){const parts=qd.q.replace(' = ?','').split(/ [+-] /).map(p=>[...p].length);ok(parts[0]===nums[0]&&parts[1]===nums[1],`${t.id} emoji count mismatch: ${qd.q} vs ${qd.eq}`);}
-        else{const inQ=(qd.q.match(/\d+/g)||[]).map(Number);ok(nums.every(n=>n===qd.ans||inQ.includes(n)),`${t.id} story missing numbers: ${qd.q} vs ${qd.eq}`);}
+        else if(!(qd.vis&&qd.vis.flash)){const inQ=(qd.q.match(/\d+/g)||[]).map(Number);ok(nums.every(n=>n===qd.ans||inQ.includes(n)),`${t.id} story missing numbers: ${qd.q} vs ${qd.eq}`);} // lynblikk: tallene står i bildet (tests/flash.test.js)
         ok(qd.q.length<=80,`${t.id} story too long: ${qd.q}`);
       }
       subsSeen[qd.sub]=t.id;

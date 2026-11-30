@@ -487,6 +487,7 @@ function mhMini(qd,g,topicId){
 }
 // Tilbakemelding for minioppgaver (brukes av fb-innpakningen under; A2 kan også kalle den direkte)
 function mhMiniFb(qd,given){
+  if(qd&&qd.warm)return t12FbFlash1(qd.q,given,qd.ans,qd); // oppvarming med lynblikk (t12FlashWarm) er også rundens lynoppgave
   const m=qd&&(qd.mini&&typeof qd.mini==='object'?qd.mini:qd.mx);if(!m||typeof m!=='object')return ''; // loopNext setter qd.mini=true; dataene ligger også i qd.mx
   if(m.kind==='tf')return m.truth?`<strong>Ja</strong>, det stemmer: ${m.e} ${m.is} ${m.v}.`:`<strong>Nei</strong>. ${m.e} ${m.is} ${m.v}, ikke ${m.sh}.`;
   const big=m.a.v>m.b.v?m.a:m.b,sm=big===m.a?m.b:m.a,val=x=>x.e===String(x.v)?x.e:`${x.e} ${/av/.test(x.e)?'er':'='} ${x.v}`;
@@ -513,6 +514,9 @@ T12_TOPICS[1].push({id:'pat1',icon:'🧩',bg:'rgba(255,159,67,.2)',name:'Mønste
 T12_TOPICS[2].push({id:'line2',icon:'📏',bg:'rgba(6,214,255,.2)',name:'Tallinja',desc:'Hvor peker pilen?',gen:t12Keyed(t12GenLine2),fb:t12FbLine2},
   {id:'count2',icon:'💯',bg:'rgba(0,255,136,.2)',name:'Tell til 100',desc:'Tell forbi tierne, fram og tilbake',optional:true,gen:t12Keyed(t12GenCount2),fb:t12FbCount2});
 T12_ORDER[1].splice(T12_ORDER[1].indexOf('cmp1')+1,0,'pat1');T12_ORDER[2].splice(T12_ORDER[2].indexOf('place2')+1,0,'line2','count2');
+// Pakke 1 (K3): Lynblikk (valgfritt) etter Tiervenner. Generatoren står nederst i fila.
+T12_TOPICS[1].push({id:'flash1',icon:'👀',bg:'rgba(255,217,61,.2)',name:'Lynblikk',desc:'Se hvor mange uten å telle',optional:true,gen:t12Keyed(t12GenFlash1),fb:t12FbFlash1});
+T12_ORDER[1].splice(T12_ORDER[1].indexOf('ten1')+1,0,'flash1');
 window.EXTRA_SUBS=Object.assign(window.EXTRA_SUBS||{},{
   s20t:'Minus via hel tier (17 − 7)',s20n:'Minus uten tierovergang (17 − 4)',s20o:'Minus med tierovergang (13 − 5)',s20d:'Minus med dobling (14 − 7)',
   c1m:'Hvem har flest?',c1n:'Størst av tall til 10',c1t:'Størst av tall til 20',c1s:'Minst av tallene',c1j:'Større enn og mindre enn',c1d:'Hvor mange flere?',
@@ -863,4 +867,83 @@ Object.assign(window.EXTRA_SUBS,{
        help:{t:'Tell videre ett steg. Hva skjer med tieren?',v:{kind:'line',from:76,to:80,start:77,hops:[1,1,1],hopLab:['+1','+1','+1'],hide:[80]}},
        why:{'70':'Etter 79 må tieren bli én mer.','81':'Bare ett steg fram fra 79.','710':'Sju tiere og én til blir åtte tiere.'}},
      visual:W([['77, 78, 79, ?','',false],['Etter 9 kommer en ny tier','',true],['80 ✓','',false]])}];
+})();
+
+// ============================================================
+// PAKKE 1 (K3): LYNBLIKK (flash1, 1. kl., valgfritt) – tallbilder som vises kort, så barnet ser antallet uten å telle
+// og bruker strukturen i 5 og 10 (del og hel, Clements og Sarama). Trapp: terning → fingre og tierramme til 10 →
+// «hvor mange mangler til 10?» → to tierrammer (10 og 4) og «7, og så 2 til». Svar med tall.
+// Bildet: qd.vis={kind, flash:ms} (vis.js: visFlash). qd.hint = strukturen («Full rad og 2 til»); den vises først ved første feil
+// (css/content.css skjuler #q-hint mens et lynbilde står i oppgaven), sammen med bildet uten blink og strukturen i to farger (qd.hv).
+// Ingen qd.ops: bildet er oppgaven, så hint og tilbakemelding kommer herfra. qd.eq = strukturen (5 + 2 = ?) til resultatlisten.
+// Oppvarming: t12FlashWarm (kalles fra loopNext i learning.js). Globale navn: t12GenFlash1, t12FbFlash1, t12FlashWarm, t12FlTf, T12_FL_*.
+// ============================================================
+// Terning: [regnestykke, hint (strukturen), tilbakemelding]
+const T12_FL_DIE={2:['1 + 1','1 og 1','1 og 1 på skrå.'],3:['2 + 1','2 og 1 til','Tre på skrå: 2 og 1.'],4:['2 + 2','2 og 2','Fire hjørner: 2 og 2.'],
+  5:['4 + 1','Fire hjørner og 1 i midten','Fire hjørner og 1 i midten.'],6:['3 + 3','To rader med 3','To rader med 3.']};
+// n i tierrammen (f='rad') eller på fingrene (f='hånd'), sett med 5-strukturen: {eq, hint, tip}
+function t12FlTf(n,f){
+  const h=f==='hånd',k=5-n;
+  if(n<5){const e=k===1?(h?'Én finger':'Én tom'):`${k} ${h?'fingre':'tomme'}`,w=h?'er nede':'i raden';return {eq:`5 - ${k} = ?`,hint:`${e} ${w}`,tip:`${e} ${w}: 5 - ${k}.`};}
+  if(n===5)return {eq:'5 + 0 = ?',hint:h?'En hel hånd':'Én full rad',tip:h?'En hel hånd er 5.':'En full rad er 5.'};
+  if(n===10)return {eq:'5 + 5 = ?',hint:h?'To hele hender':'To fulle rader',tip:h?'To hele hender: 5 og 5.':'To fulle rader er 10.'};
+  return {eq:`5 + ${n-5} = ?`,hint:h?`En hel hånd og ${n-5} til`:`Full rad og ${n-5} til`,tip:h?`En hel hånd og ${n-5} til.`:`Full rad er 5. 5 og ${n-5} til.`};
+}
+// opt = {t, L}: fast deloppgave og nivå (oppvarmingen)
+function t12GenFlash1(g,id,opt){
+  opt=opt||{};const L=opt.L!=null?opt.L:t12Lvl(g,id),t=opt.t||t12Pick(g,id,{l1t:[5,2,0],l1d:[0,1,2],l1f:[2,3,1],l1r:[3,3,1],l1m:[0,3,3],l1o:[0,1,3],l1x:[0,1,3]},L);
+  const ms=(L?1500:2000)+(t==='l1d'||t==='l1o'||t==='l1x'?500:0); // to deler eller to rammer: litt lenger
+  const mk=(q,say,ans,eq,hint,vis,hv,key,x)=>({type:'Lynblikk',sub:t,strat:'lynblikk',q,say,ans,eq,hint,vis:Object.assign(vis,{flash:ms}),hv,key:`${t}|${key}`,x});
+  if(t==='l1t'){const n=t12R(L?3:2,6),r=t12R(0,1),D=T12_FL_DIE[n];
+    return mk('Hvor mange prikker?','Se på terningen. Hvor mange prikker?',n,`${D[0]} = ?`,D[1],{kind:'die',n,r},{kind:'die',n,r},n,{tip:D[2]});}
+  if(t==='l1d'){const mx=L>1?12:8;let a,b;do{a=t12R(1,6);b=t12R(1,6);}while(a+b>mx||a+b<3);const r=t12R(0,3);
+    return mk('Hvor mange prikker til sammen?','To terninger. Hvor mange prikker til sammen?',a+b,`${a} + ${b} = ?`,a===b?`Dobbel: ${a} og ${b}`:`${a} og ${b} til`,{kind:'die',d:[a,b],r},{kind:'die',d:[a,b],r},`${a}+${b}`,{a,b});}
+  if(t==='l1f'){const n=L===0?t12R(2,5):L===1?t12R(5,10):t12R(6,10),s=t12FlTf(n,'hånd'),v=()=>n>5?{kind:'hands',a:5,b:n-5}:{kind:'hands',a:n};
+    return mk('Hvor mange fingre?','Hvor mange fingre er oppe?',n,s.eq,s.hint,v(),v(),n,{tip:s.tip});}
+  if(t==='l1r'){const n=L===0?t12R(3,7):L===1?t12R(5,10):t12R(6,10),s=t12FlTf(n,'rad');
+    return mk('Hvor mange prikker?','Se på tierrammen. Hvor mange prikker?',n,s.eq,s.hint,{kind:'tenframe',a:n},n>5?{kind:'tenframe',a:5,b:n-5}:{kind:'tenframe',a:n},n,{tip:s.tip});}
+  if(t==='l1m'){const n=L<2?t12R(5,9):t12R(2,9);
+    return mk('Hvor mange mangler til 10?','Hvor mange prikker mangler til 10?',10-n,`${n} + ? = 10`,'Tiervenner: hvor mange tomme',{kind:'tenframe',a:n},{kind:'tenframe',a:n},n,{n});}
+  if(t==='l1o'){let a,b;if(L<2){a=t12R(5,8);b=t12R(1,Math.min(2,10-a));}else{a=t12R(6,9);b=t12R(2,4);}const c=a+b; // «7, og så 2 til»: de grønne kommer litt etter (CSS)
+    const hint=c<10?`Full rad og ${c-5} til`:c===10?'Rammen er full':`Full ramme og ${c-10} til`,tip=c<10?`Full rad og ${c-5} til.`:c===10?'Full ramme er 10.':`Full ramme og ${c-10} til.`;
+    return mk('Hvor mange til sammen?','Hvor mange prikker til sammen?',c,`${a} + ${b} = ?`,hint,{kind:'tenframe',a,b},c<=10?{kind:'tenframe',a:5,b:c-5}:{kind:'tenframe',a:10,b:c-10},`${a}+${b}`,{a,b,tip});}
+  // l1x: to tierrammer, 10 og n
+  const n=L<2?t12R(1,5):t12R(1,9),c=10+n;
+  return mk('Hvor mange prikker?','To tierrammer. Hvor mange prikker?',c,`10 + ${n} = ?`,`10 og ${n} til`,{kind:'tenframe',a:c},{kind:'tenframe',a:10,b:n},c,{tip:`Full ramme er 10. 10 og ${n} til.`});
+}
+// Kort tilbakemelding (≤ 12 ord) når svaret vises: svaret og strukturen
+function t12FbFlash1(q,g,c,qd){
+  const d=t12Q(q,qd);if(!d||!d.x)return t12Plain(g,c);const x=d.x,A=`<strong>${c}</strong>`;
+  if(d.sub==='l1f')return `${A} fingre. 💡 ${x.tip}`;
+  if(d.sub==='l1m')return `${A} mangler. 💡 ${x.n} og ${c} er tiervenner.`;
+  if(d.sub==='l1d')return `${x.a} og ${x.b} er ${A}. 💡 ${x.a===x.b?'En dobbel!':`Start på ${Math.max(x.a,x.b)}, tell ${Math.min(x.a,x.b)} til.`}`;
+  if(d.sub==='l1o')return `${x.a} og ${x.b} er ${A}. 💡 ${x.tip}`;
+  return `Det er ${A}. 💡 ${x.tip}`; // terning, tierramme, to tierrammer
+}
+// Oppvarming: første oppgave i en runde i Pluss til 10, Minus til 10 og Tiervenner kan være et lynblikk som EKSTRA. loopNext gjør den til
+// rundens lynoppgave (mini: teller ikke for stjerner, tilpasning eller statistikk, høyst én per runde, ingen vanlig lynoppgave etterpå).
+// Bare når barnet kjenner Lynblikk (har spilt temaet), ikke i boss/troll/jul/repetisjon, og omtrent annenhver runde.
+const T12_FL_WARM={add10:['l1o','l1f','l1r'],sub10:['l1r','l1f','l1m'],ten1:['l1m']};
+function t12FlashWarm(g,tid){
+  const s=typeof S!=='undefined'?S:null,subs=T12_FL_WARM[tid];
+  if(+g!==1||!subs||!s||s.boss||s.troll||s.jul||typeof s.maxQ==='number'||!s.topic||s.topic.id!==tid)return null;
+  if(typeof topicStarted!=='function'||!topicStarted(1,'flash1')||Math.random()>=.5)return null;
+  return Object.assign(t12GenFlash1(1,'flash1',{t:t12P(subs),L:1}),{warm:true});
+}
+Object.assign(window.EXTRA_SUBS,{l1t:'Lynblikk: terning',l1d:'Lynblikk: to terninger',l1f:'Lynblikk: fingre',l1r:'Lynblikk: tierramme',
+  l1m:'Lynblikk: hvor mange mangler til 10?',l1o:'Lynblikk: 7, og så 2 til',l1x:'Lynblikk: to tierrammer (10 og 4)'});
+T12_NOMINI.add('flash1');
+(function(){
+  if(typeof LEARN_GUIDES!=='object')return;
+  const V=window.VIS,cap=t=>typeof capLine==='function'?capLine(t):`<div class="t12-cap">${t}</div>`,G=t=>typeof grn==='function'?grn(t):t;
+  const W=s=>typeof workedEx==='function'?workedEx(s):s.map(x=>`<div>${x[0]}</div>`).join('');
+  LEARN_GUIDES.flash1=[
+    {icon:'👀',title:'Se uten å telle',text:'Bildet blir borte fort. Ikke tell! Se på formen.',visual:V.die({n:5})+cap(`Fire hjørner og 1 i midten: ${G('5')}`)},
+    {icon:'🖐️',title:'En hånd er 5',text:'Ser du en hel hånd? Da vet du at det er 5.',visual:V.hands({a:5,b:2})+cap(`En hel hånd og 2 til: ${G('7')}`)},
+    {icon:'🔟',title:'Tierrammen',text:'En full rad er 5. To fulle rader er 10.',visual:V.tenframe({a:5,b:3})+cap(`Full rad og 3 til: ${G('8')}`)},
+    {icon:'🧩',title:'Hvor mange mangler?',text:'Se på de tomme rutene. Prikker og tomme ruter blir 10.',visual:V.tenframe({a:7})+cap(`7 og ${G('3')} er tiervenner`)},
+    {icon:'🎯',title:'Din tur!',text:'Se godt. Bildet blir borte!',
+     ask:{q:'Hvor mange prikker?',eq:'5 + 4 = ?',ans:9,vis:{kind:'tenframe',a:9,flash:2000},say:'Se på tierrammen. Hvor mange prikker?',
+       help:{t:'Full rad og 4 til.',v:{kind:'tenframe',a:5,b:4}}},
+     visual:W([['Full rad = 5','',true],['5 og 4 til','',true],['9 ✓','',false]])}];
 })();

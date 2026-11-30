@@ -5,11 +5,12 @@
 // Nye typer registreres fra hvilken som helst fil:  VIS.minType = v => '<div>…</div>';
 // (Bruk alltid window.VIS – aldri const/let/var VIS – så filene ikke kolliderer.)
 window.VIS=window.VIS||{};
+// v.flash = ms: bildet vises kort (Lynblikk, se visFlash nederst)
 function renderVis(v){
   if(!v||!v.kind)return '';
   const f=window.VIS[v.kind];
   if(typeof f!=='function')return '';
-  try{return f(v)||'';}catch(e){console.warn('renderVis',v.kind,e);return '';}
+  try{const h=f(v)||'';return h&&v.flash?visFlash(h,v.flash):h;}catch(e){console.warn('renderVis',v.kind,e);return '';}
 }
 function visEsc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function visN(n,max){n=Math.round(+n||0);return Math.max(0,Math.min(max||100,n));}
@@ -96,3 +97,34 @@ window.VIS.cue=v=>{
   const w=String(v.w||''),big=/^st/i.test(w);
   return `<div class="lv lv-cue" style="display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px" role="img" aria-label="${visEsc(w)}"><span style="font-size:${big?'3.1rem':'1.45rem'};line-height:1" aria-hidden="true">${big?'🐘':'🐭'}</span><b style="font-size:1.45rem;font-weight:900;letter-spacing:.06em;color:${big?'#ffd93d':'#5ee7ff'}">${visEsc(w.toUpperCase())}</b></div>`;
 };
+
+// ---- Lynblikk (K3): bildet vises kort, så dekkes det rolig til (ingen blinking), med én «👀 Se igjen» ----
+// qd.vis={kind:…, flash:ms} → renderVis pakker bildet inn her. Tidtakingen er ren CSS (css/content.css: animation-delay = --vf),
+// så den starter først når bildet faktisk vises (skjermen er display:none til den er aktiv). Etter svaret vises bildet igjen (CSS :has).
+function visFlash(h,ms){ms=Math.max(800,Math.min(3000,Math.round(+ms)||1500));
+  return `<div class="vf" style="--vf:${ms}ms"><div class="vf-box"><div class="vf-pic">${h}</div><div class="vf-cover" aria-hidden="true">🙈</div></div><button type="button" class="vf-again" onclick="visFlashAgain(this)" aria-label="Se bildet igjen">👀 Se igjen</button></div>`;}
+// «Se igjen» virker én gang: bildet vises like lenge en gang til (ny animasjon via .vf-re), og knappen blir borte
+function visFlashAgain(b){
+  try{const w=b&&b.closest?b.closest('.vf'):null;if(!w||!w.classList||w.classList.contains('vf-re'))return false;
+    w.classList.add('vf-re');b.disabled=true;
+    const i=document.getElementById('ans-input'); // PC: tastene skal fortsatt gå til svarfeltet
+    if(i&&w.closest&&w.closest('#screen-game')&&!i.disabled&&typeof loopFocusOK==='function'&&loopFocusOK())i.focus({preventScroll:true});
+    return true;}catch(e){return false;}
+}
+// Terning: {n} (1–6) eller {d:[a,b]} (to terninger). r:1 = andre diagonal for 2 og 3, liggende 6
+function visPips(n,r){return {1:[4],2:r?[2,6]:[0,8],3:r?[2,4,6]:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:r?[0,1,2,6,7,8]:[0,3,6,2,5,8]}[n]||[];}
+function visDie(n,r){const C=[27,50,73];
+  return `<svg class="vd" viewBox="0 0 100 100" width="100" height="100" aria-hidden="true"><rect class="vd-face" x="4" y="4" width="92" height="92" rx="18"/>${visPips(n,r).map(i=>`<circle class="vd-pip" cx="${C[i%3]}" cy="${C[Math.floor(i/3)]}" r="10"/>`).join('')}</svg>`;}
+window.VIS.die=v=>{const d=(Array.isArray(v.d)?v.d:[v.n]).slice(0,2).map(n=>visN(n,6)).filter(n=>n>0);
+  return d.length?`<div class="vd-row" role="img" aria-label="Terning">${d.map((n,i)=>visDie(n,(v.r|0)>>i&1)).join('')}</div>`:'';};
+// Hender: {a, b} fingre oppe (0–5) på venstre og høyre hånd, {a} alene = én hånd. Tommelen først, så peke-, lange-, ring- og lillefinger.
+// Tommelen peker inn mot midten (som når barnet ser på sine egne hender). Fingre oppe: class vh-up, nede (knoke): vh-dn.
+function visHand(n,mir){
+  const up=k=>k<n,F=[[28,16],[41,9],[54,13],[67,23]];let s=up(0)?'<rect class="vh-up" x="9" y="50" width="14" height="38" rx="7" transform="rotate(-30 16 88)"/>':'';
+  F.forEach(([x,y],i)=>{const u=up(i+1);s+=`<rect class="${u?'vh-up':'vh-dn'}" x="${x}" y="${u?y:45}" width="12" height="${u?66-y:21}" rx="6"/>`;});
+  s+='<rect class="vh-palm" x="24" y="53" width="57" height="58" rx="18"/>';
+  if(!up(0))s+='<rect class="vh-dn" x="30" y="73" width="31" height="13" rx="6.5"/>';
+  return `<svg class="vh-hand" viewBox="0 0 100 118" width="84" height="99" aria-hidden="true">${mir?`<g transform="translate(100 0) scale(-1 1)">${s}</g>`:s}</svg>`;
+}
+window.VIS.hands=v=>{const a=visN(v.a,5),two=v.b!=null,b=visN(v.b,5);
+  return `<div class="vh" role="img" aria-label="Hender">${two?visHand(a,true)+visHand(b,false):visHand(a,false)}</div>`;};

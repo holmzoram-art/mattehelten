@@ -49,7 +49,7 @@ module.exports=function({R,ok,CUR,ls,els}){
   R(`recordRound(1,'${id(0)}',6,8)`);ok(JSON.stringify(R('pgUnlockPlan(1)'))==='{"show":[1],"quiet":[]}','unlock: neste tema feires når det åpnes');
   R(`recordRound(1,'${id(1)}',3,8)`);ok(JSON.stringify(R('pgUnlockPlan(1)'))==='{"show":[],"quiet":[1]}','unlock: et tema barnet alt har spilt, er ikke «nytt» (bug 2)');
   R(`recordRound(1,'${id(1)}',6,8)`);R(`recordRound(1,'${id(2)}',6,8)`);
-  let pl=R('pgUnlockPlan(1)');ok(pl.show.join()==='3'&&pl.quiet.join()==='1,2','unlock: bare uspilte temaer i banneret');
+  let pl=R('pgUnlockPlan(1)');ok(pl.show.join()===(T[3].optional?'3,4':'3')&&pl.quiet.join()==='1,2','unlock: bare uspilte temaer i banneret');
   R('pgTopicMap(1)');const seen=JSON.parse(ls.get('mh_pg_seen'));
   ok(seen.includes(`t:1:${id(1)}`)&&seen.includes(`t:1:${id(2)}`)&&!seen.includes(`t:1:${id(3)}`),'unlock: kartet merker spilte temaer som sett uten feiring');
   ok(R('pgUnlockPlan(1)').quiet.length===0,'unlock: ingen kø av gamle bannere etterpå');

@@ -527,14 +527,14 @@ function parentsRender(){const sc=parentsScreen(),h=parHTML();if(sc)sc.innerHTML
 function parentsOpen(from){
   const sc=parentsScreen();if(!sc)return false;
   if(!from){const cur=document.querySelector&&document.querySelector('.screen.active');from=cur&&cur.id?String(cur.id).replace(/^screen-/,''):'grades';}
-  PAR.from=from==='parent'?'parent':'grades';PAR.opened++;PAR_BK.pend=null;PAR_BK.msg='';
+  PAR.from=from==='parent'?'parent':from==='chars'?'chars':'grades';PAR.opened++;PAR_BK.pend=null;PAR_BK.msg='';
   parentsRender();
   if(typeof showScreen==='function')showScreen('parents');
   try{const b=sc.querySelector&&sc.querySelector('.par-back');if(b&&b.focus)b.focus({preventScroll:true});}catch(e){} // tastatur: start øverst på siden
   return true;
 }
 function parentsBack(){
-  const to=PAR.from==='parent'?'parent':'grades';
+  const to=PAR.from==='parent'?'parent':PAR.from==='chars'?'chars':'grades'; // chars: ny enhet uten helt (hent kopi fra heltevalget)
   if(typeof showScreen==='function')showScreen(to);
   try{if(typeof buildGradeMap==='function')buildGradeMap();}catch(e){} // startnivå kan ha åpnet en klasse
 }
@@ -614,3 +614,10 @@ function parentsEntry(){
 }
 try{parentsEntry();}catch(e){}
 try{parPersistInit();}catch(e){} // varig lagring (Ta med helten)
+
+// Ny enhet: «Hent fremgangen» fra heltevalget (før noen helt er valgt). Åpner foreldresiden rett på sikkerhetskopien.
+function parRestoreFromStart(){
+  if(!parentsOpen('chars'))return false;
+  try{const s=document.getElementById('par-bk-file');const sec=s&&s.closest?s.closest('section'):null;if(sec&&sec.scrollIntoView)sec.scrollIntoView({block:'start'});}catch(e){}
+  return true;
+}

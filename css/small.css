@@ -153,3 +153,7 @@ button,.map-node,.char-card,.sk-card,.boss-gate,.topic-btn,[onclick]{touch-actio
 /* ---- «Gå til kamp» når barnet er klart for neste klasse ---- */
 .go-fight.gf-up{background:linear-gradient(135deg,#ffb703,#ff6b35 45%,var(--purple2));}
 .go-fight.gf-up .gf-sub{font-size:1.1rem;}
+
+/* Heltevalget: hent sikkerhetskopi på en ny enhet */
+.restore-link{display:block;margin:6px auto 10px;background:none;border:none;color:var(--muted);font:700 .82rem Nunito,sans-serif;text-decoration:underline;cursor:pointer;min-height:44px;}
+.restore-link:hover{color:#fff;}

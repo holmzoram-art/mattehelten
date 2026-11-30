@@ -29,6 +29,8 @@ function duelStore(){
   return{name:typeof o.name==='string'&&o.name.trim()?o.name.trim().slice(0,14):'Pappa',emo:typeof o.emo==='string'&&o.emo?o.emo.slice(0,8):'🧔',lvl:o.lvl==='sib'?'sib':'adult',
     n:Math.max(0,(+o.n)|0),caught:Math.max(0,(+o.caught)|0),coinDay:typeof o.coinDay==='string'?o.coinDay:''};
 }
+// «pappa», «mamma» … midt i en setning; et navn som er skrevet inn, beholdes
+function duelLow(n){n=String(n);return DUEL_WHO.some(w=>w.name===n)?n.toLowerCase():n;}
 function duelEsc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 // ---- Oppgaver ----
@@ -223,7 +225,7 @@ function duelExplain(qd,given,misc,N){
     case 'dobbel':return `${N} doblet. Halvparten blir mindre!`;
     case 'halv':return `${N} tok halvparten. Dobbelt blir større!`;
     case 'likhet':return `${N} glemte at begge sider skal være like.`;
-    case 'plass':return `${N} skrev bare antall tiere.`;
+    case 'plass':return `${N} blandet tiere og enere!`;
     case 'visere':return `${N} blandet viserne på klokka!`;
     case 'halvtime':return `${N} tok halv time feil vei!`;
     case 'mynt':return `${N} talte mynter, ikke kroner!`;
@@ -234,7 +236,8 @@ function duelExplain(qd,given,misc,N){
 }
 // Bilde: feiltypens hintbilde (tierramme, tallinje, tiere og enere), ellers oppgavens hint. reveal = med svaret (etterpå)
 function duelVis(qd,given,misc,reveal){
-  let v=null;
+  let v=null;const c=qd&&qd.ans;
+  if(reveal&&misc==='snudd'&&typeof c==='number'&&c>=10&&c<100)return{kind:'blocks',a:c}; // «18 er 1 tier og 8 enere»
   try{if(misc&&!duelIsCh(qd))v=loopHint(qd,given,misc).v;}catch(e){v=null;}
   if(!v)try{const p=loopPlan(qd);v=p?(reveal&&p.r)||p.v:null;}catch(e){v=null;}
   if(v&&reveal&&v.kind==='line'){v=Object.assign({},v);if(v.endLab==='?')v.endLab='';if(v.top==='?')v.top='';if(v.hide&&v.hide.length){v.hl=v.hide;v.hide=[];}}
@@ -300,7 +303,8 @@ function duelOwnName(v){v=String(v||'').replace(/[<>]/g,'').trim().slice(0,14);i
   const h=document.getElementById('du-how');if(h)h.innerHTML=duelHowHTML();}
 function duelStart(){
   const inp=document.getElementById('du-name');if(inp&&inp.value&&inp.value.trim())duelOwnName(inp.value);
-  duelNew(duelSel||duelStore());if(typeof sndOk==='function')sndOk();
+  const st=duelStore(),o=duelSel||st;st.name=o.name;st.emo=o.emo;st.lvl=o.lvl;mhSave('mh_duel',st); // husk motstanderen til neste gang
+  duelNew(o);if(typeof sndOk==='function')sndOk();
   duelRender(true);
 }
 function duelBack(){
@@ -364,12 +368,12 @@ function duelAfter(ph,r){
     else{if(typeof sndBad==='function')sndBad();duelSay(`Svaret er ${duelAnsTxt(c.qd)}.`);}
   }else if(ph==='adult'){
     if(r){if(typeof sndOk==='function')sndOk();duelBump('opp');duelSay(`${N} klarte det.`);}
-    else{if(typeof sndBad==='function')sndBad();duelSay(`Feil, ${N.toLowerCase()}!`);}
+    else{if(typeof sndBad==='function')sndBad();duelSay(`Feil, ${duelLow(N)}!`);}
   }else if(ph==='judgeAns'){
     if(typeof tone==='function')tone(660,.08,'triangle',.12);
     duelSayQ(c.qd,'',`${N} sier ${typeof ttsText==='function'?ttsText(c.givenTxt):c.givenTxt}. Stemmer det?`);
   }else if(ph==='judgeCall'){
-    if(r==='caught'){if(typeof sndOk==='function')sndOk();duelBump('kid');if(!duelRM()&&typeof launch==='function')launch(60);duelSay(`Du tok ${N.toLowerCase()}! Hva er riktig svar?`);}
+    if(r==='caught'){if(typeof sndOk==='function')sndOk();duelBump('kid');if(!duelRM()&&typeof launch==='function')launch(60);duelSay(`Du tok ${duelLow(N)}! Hva er riktig svar?`);}
     else if(r==='right'){if(typeof sndOk==='function')sndOk();duelBump('kid');duelSay(`Riktig dømt! ${N} hadde rett.`);}
     else if(r==='fooled'){if(typeof sndBad==='function')sndBad();duelBump('opp');duelSay(`${N} lurte deg! ${duelExplain(c.qd,c.givenTxt,c.misc,N)}`);}
     else{if(typeof sndBad==='function')sndBad();duelBump('opp');duelSay(`${N} hadde faktisk rett!`);}
@@ -387,8 +391,8 @@ function duelBump(who){
 
 // ---- Tegning ----
 function duelHowHTML(){const s=duelSel||duelStore(),N=duelEsc(s.name),K=duelEsc(typeof getPlayer==='function'?getPlayer().name:'Helt');
-  return `<div>🦸 <b>${K}</b> svarer på sine egne oppgaver.</div><div>⏱️ <b>${N}</b> får vanskelige oppgaver og bare ${DUEL_SECS} sekunder.</div>
-    <div>⚖️ Noen ganger svarer ${N.toLowerCase()} på ${K} sin oppgave, og ${K} er dommer. ${N}: les den lille skriften 🤫</div>`;}
+  return `<div>${duelEsc(duelHeroEmo())} <b>${K}</b> svarer på sine egne oppgaver.</div><div>⏱️ <b>${N}</b> får vanskelige oppgaver og bare ${DUEL_SECS} sekunder.</div>
+    <div>⚖️ Noen ganger svarer ${duelLow(N)} på ${K} sin oppgave, og ${K} er dommer. ${N}: les den lille skriften 🤫</div>`;}
 function duelSetupHTML(){
   const s=duelSel||duelStore(),own=s.id==='own';
   return `<div class="du-setup"><div class="du-st">Hvem utfordrer du? ⚔️</div>
@@ -419,7 +423,7 @@ function duelStageHTML(){
         +(duelIsCh(c.qd)?duelChHTML(c):duelPadHTML('kid'));}
     case 'kidDone':{const rv=c.ok?'':renderVis(duelVis(c.qd,null,null,true));
       return duelTurnHTML('kid',`${KE} ${K} sin tur!`)+duelCardHTML(c.qd,{extra:duelIsCh(c.qd)?duelChHTML(c,{show:true}):''})
-        +(c.ok?duelResHTML('good','⭐ Riktig! +1',c.tries>1?'Du fant det selv! 💪':''):duelResHTML('info','Se her! 👀',`${duelEsc(duelEqAns(c.qd))}${rv?`<div class="du-hv">${rv}</div>`:''}`))
+        +(c.ok?duelResHTML('good','⭐ Riktig! +1',(duelEq(c.qd,'x')?`<div class="du-eq">${duelEsc(duelEqAns(c.qd))}</div>`:'')+(c.tries>1?'Du fant det selv! 💪':'')):duelResHTML('info','Se her! 👀',`<div class="du-eq">${duelEsc(duelEqAns(c.qd))}</div>${rv?`<div class="du-hv">${rv}</div>`:''}`))
         +duelGoHTML(`${duelEsc(E)} ${N} sin tur ▶`,'opp');}
     case 'oppIntro':{const j=(D.plan[D.r]||{}).kind==='judge';
       return `<div class="du-intro"><div class="du-big">${duelEsc(E)}</div><div class="du-it">${N} sin tur!</div>
@@ -430,7 +434,7 @@ function duelStageHTML(){
         +duelCardHTML(c.qd,{adult:true})+duelPadHTML('adult');
     case 'adultDone':{const a=duelAnsTxt(c.qd);
       return duelTurnHTML('opp',`${duelEsc(E)} ${N} sin tur! ⏱️`)+duelCardHTML(c.qd,{adult:true})
-        +(c.ok?duelResHTML('opp',`✅ ${N} klarte det! +1`,''):c.timeout?duelResHTML('fun',`⏰ For sent, ${N.toLowerCase()}! 😂`,`Svaret er <b>${duelEsc(a)}</b>.`):duelResHTML('fun',`❌ Feil, ${N.toLowerCase()}! 😂`,`${N} svarte ${duelEsc(c.given)}. Svaret er <b>${duelEsc(a)}</b>.`))
+        +(c.ok?duelResHTML('opp',`✅ ${N} klarte det! +1`,''):c.timeout?duelResHTML('fun',`⏰ For sent, ${duelLow(N)}! 😂`,`Svaret er <b>${duelEsc(a)}</b>.`):duelResHTML('fun',`❌ Feil, ${duelLow(N)}! 😂`,`${N} svarte ${duelEsc(c.given)}. Svaret er <b>${duelEsc(a)}</b>.`))
         +duelGoHTML(duelNextTxt(D));}
     case 'judgeAns':
       return duelTurnHTML('opp',`${duelEsc(E)} ${N} svarer · ${K} er dommer ⚖️`)+duelCardHTML(c.qd)
@@ -440,15 +444,15 @@ function duelStageHTML(){
         +`<div class="du-claim"><span class="du-cav">${duelEsc(E)}</span><span class="du-bubble">Svaret er <b>${duelEsc(c.givenTxt)}</b>!</span></div>
         <div class="du-judge"><button type="button" class="du-yes" onclick="duelJudge(true)">✅<span>Riktig</span></button><button type="button" class="du-no" onclick="duelJudge(false)">❌<span>Feil!</span></button></div>`;
     case 'fix':{const hv=c.qd.vis?'':renderVis(duelVis(c.qd,c.given,c.misc,false));
-      return duelTurnHTML('kid',`🔍 Du tok ${N.toLowerCase()}! +1`)+duelCardHTML(c.qd,{extra:hv?`<div class="du-hv">${hv}</div>`:''})
+      return duelTurnHTML('kid',`🔍 Du tok ${duelLow(N)}! +1`)+duelCardHTML(c.qd,{extra:hv?`<div class="du-hv">${hv}</div>`:''})
         +`<div class="du-ask">Hva er riktig svar? 🤔</div><div class="du-ch">${c.opts.map((o,i)=>`<button type="button" class="du-c${c.fixWrong.includes(i)?' bad':''}"${c.fixWrong.includes(i)?' disabled':''} onclick="duelChoice(${i})">${duelEsc(o.t)}</button>`).join('')}</div>`;}
     case 'judgeDone':{
       const ex=duelEsc(duelExplain(c.qd,c.givenTxt,c.misc,D.name)),eq=`<div class="du-eq">${duelEsc(duelEqAns(c.qd))}</div>`,rv=renderVis(duelVis(c.qd,c.given,c.misc,true)),pic=rv?`<div class="du-hv">${rv}</div>`:'';
       let r;
       if(c.out==='right')r=duelResHTML('good','✅ Riktig dømt! +1',`${N} hadde rett denne gangen.`);
       else if(c.out==='caught')r=c.det?duelResHTML('gold','🔍 Feildetektiv! +1',ex+eq+pic):duelResHTML('good','Sånn ja! 👍',ex+eq+pic);
-      else if(c.out==='fooled')r=duelResHTML('fun',`😜 ${N} lurte deg! +1 til ${N.toLowerCase()}`,ex+eq+pic);
-      else r=duelResHTML('info',`😮 ${N} hadde faktisk rett!`,`+1 til ${N.toLowerCase()}.`+eq+pic);
+      else if(c.out==='fooled')r=duelResHTML('fun',`😜 ${N} lurte deg! +1 til ${duelLow(N)}`,ex+eq+pic);
+      else r=duelResHTML('info',`😮 ${N} hadde faktisk rett!`,`+1 til ${duelLow(N)}.`+eq+pic);
       return duelCardHTML(c.qd,{noVis:!!rv})+r+duelGoHTML(duelNextTxt(D));}
     case 'done':return duelDoneHTML();
   }
@@ -458,14 +462,14 @@ function duelDoneHTML(){
   const D=DU,w=duelWinner(D),N=duelEsc(D.name),K=duelEsc(D.kidName);
   const t=w==='kid'?'Du vant! 🏆':w==='tie'?'Uavgjort! 🤝':`${N} vant denne gangen! 😅`;
   const s=w==='kid'?`${N} må øve mer! 😄`:w==='tie'?'Dere er like gode!':'Ta revansj!';
-  const st=[];if(D.caught)st.push(`🔍 Du tok ${N.toLowerCase()} i ${D.caught} ${D.caught===1?'feil':'feil'}!`);if(D.fooled)st.push(`😜 ${N} lurte deg ${D.fooled===1?'én gang':D.fooled+' ganger'}.`);
+  const st=[];if(D.caught)st.push(`🔍 Du tok ${duelLow(N)} i ${D.caught} ${D.caught===1?'feil':'feil'}!`);if(D.fooled)st.push(`😜 ${N} lurte deg ${D.fooled===1?'én gang':D.fooled+' ganger'}.`);
   st.push(`⏱️ ${N} klarte ${D.adultOk} av ${D.adultN} voksenoppgaver.`);
   return `<div class="du-final ${w}"><div class="du-fem" id="du-fem">${w==='opp'?duelEsc(D.emo):'🏆'}</div><div class="du-ft">${t}</div><div class="du-fs">${s}</div>
-    <div class="du-board"><div class="du-bp kid${w==='kid'?' win':''}"><span class="du-bav">${duelEsc(D.kidEmo)}</span><span class="du-bn">${K}</span><span class="du-bs">${D.kid}</span></div>
+    <div class="du-board"><div class="du-bp kid${w==='kid'?' win':''}"><span class="du-bav" id="du-bavk">${duelEsc(D.kidEmo)}</span><span class="du-bn">${K}</span><span class="du-bs">${D.kid}</span></div>
       <div class="du-bp opp${w==='opp'?' win':''}"><span class="du-bav">${duelEsc(D.emo)}</span><span class="du-bn">${N}</span><span class="du-bs">${D.opp}</span></div></div>
     <div class="du-stats">${st.map(x=>`<div>${x}</div>`).join('')}</div>
     ${D.badge?'<div class="du-badge">🏅 Nytt merke: 🔍 Feildetektiv!</div>':''}${D.coins?`<div class="du-coins">+${D.coins} 🪙</div>`:''}
-    <div class="du-talk"><b>👪 Til ${N.toLowerCase()}:</b> ${duelEsc(duelTalk(D))}</div>
+    <div class="du-talk"><b>👪 Til ${duelLow(N)}:</b> ${duelEsc(duelTalk(D))}</div>
     <div class="du-btns"><button type="button" class="du-btn" onclick="duelQuit()">🗺️ Kartet</button><button type="button" class="du-btn go" onclick="duelAgain()">🔁 En duell til</button></div></div>`;
 }
 function duelAgain(){const D=DU;duelNew(D?{name:D.name,emo:D.emo,lvl:D.lvl}:duelStore());duelRender(true);}
@@ -473,7 +477,7 @@ function duelAgain(){const D=DU;duelNew(D?{name:D.name,emo:D.emo,lvl:D.lvl}:duel
 function duelRender(fresh){
   const s=duelScreen();if(!s)return;const D=DU,wr=document.getElementById('du-wrap');
   if(wr&&wr.classList)wr.classList.toggle('du-setup-on',!D);
-  const ti=document.getElementById('du-title');if(ti)ti.textContent=D?`Utfordre ${D.name.toLowerCase()==='pappa'?'pappa':D.name}`:'Utfordre pappa';
+  const ti=document.getElementById('du-title');if(ti)ti.textContent=D?`Utfordre ${duelLow(D.name)}`:'Utfordre pappa';
   const dots=document.getElementById('du-dots');if(dots)dots.innerHTML=D&&D.ph!=='done'?Array.from({length:DUEL_ROUNDS},(_,i)=>`<i class="${i<D.r?'on':i===D.r?'cur':''}"></i>`).join('')+`<span>${Math.min(D.r+1,DUEL_ROUNDS)}/${DUEL_ROUNDS}</span>`:'';
   if(D){
     const set=(id,v)=>{const e=document.getElementById(id);if(e&&e.textContent!==String(v))e.textContent=String(v);};
@@ -496,8 +500,9 @@ function duelSayPhase(){
   else if(D.ph==='done'){const w=duelWinner(D);duelSay(w==='kid'?'Du vant!':w==='tie'?'Uavgjort! Dere er like gode!':`${N} vant denne gangen. Ta revansj!`);}
 }
 function duelCelebrate(){
-  const D=DU,w=duelWinner(D),em=document.getElementById('du-fem');
+  const D=DU,w=duelWinner(D),em=document.getElementById('du-fem'),bk=document.getElementById('du-bavk');
   if(w!=='opp'&&em&&typeof figHero==='function'){try{em.textContent=D.kidEmo;figHero(em,'win',{once:true});}catch(e){}}
+  if(bk&&typeof figHeroPoster==='function')try{figHeroPoster(bk);}catch(e){}
   if(w==='kid'){if(!(typeof heroVictoryFx==='function'&&heroVictoryFx(150))&&!duelRM()&&typeof launch==='function')launch(150);if(typeof sndLvl==='function')sndLvl();if(typeof sidekickReact==='function')sidekickReact('celebrate');}
   else if(w==='tie'){if(!duelRM()&&typeof launch==='function')launch(70);if(typeof sndOk==='function')sndOk();}
   else{if(typeof tone==='function'){tone(523,.12);setTimeout(()=>tone(659,.18),120);}}
@@ -508,7 +513,7 @@ function duelDecorate(){
   let el=document.getElementById('duel-offer');
   if(!el){el=document.createElement('button');el.id='duel-offer';el.type='button';el.className='duel-offer';}
   const st=duelStore();
-  el.innerHTML=`<span class="duel-offer-icon">${duelEsc(st.emo)}</span><span class="duel-offer-txt"><b>Utfordre ${duelEsc(st.name.toLowerCase()==='pappa'?'pappa':st.name)}!</b><span>Ta ${duelEsc(st.name.toLowerCase())} i en feil! 🔍</span></span><span class="duel-offer-go">⚔️</span>`;
+  el.innerHTML=`<span class="duel-offer-icon">${duelEsc(st.emo)}</span><span class="duel-offer-txt"><b>Utfordre ${duelEsc(duelLow(st.name))}!</b><span>Ta ${duelEsc(duelLow(st.name))} i en feil! 🔍</span></span><span class="duel-offer-go">⚔️</span>`;
   el.onclick=()=>duelOpen();
   const wrap=document.getElementById('adv-map-wrap');if(wrap&&wrap.insertAdjacentElement)wrap.insertAdjacentElement('beforebegin',el);
 }

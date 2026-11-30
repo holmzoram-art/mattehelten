@@ -13,7 +13,9 @@
 .duel-offer-txt span{font-size:.86rem;font-weight:800;color:#ffe0bf;}
 .duel-offer-go{font-size:1.5rem;flex-shrink:0;}
 
-/* ---- Skjermen ---- */
+/* ---- Skjermen (kladdeboka trengs ikke i duellen, og ✏️-knappen dekker ellers ✔ på mobil) ---- */
+.main-flex:has(#screen-duel.active) .scratch-col,body:has(#screen-duel.active) .scratch-toggle-btn{display:none!important;}
+.main-flex:has(#screen-duel.active){justify-content:center;}
 #screen-duel .du-wrap{position:relative;padding:12px 12px 18px;border-radius:var(--r);background:linear-gradient(180deg,#1d1645 0%,#140f30 100%);border:2px solid rgba(255,255,255,.12);}
 .du-hdr{display:flex;align-items:center;gap:10px;}
 .du-title{flex:1;min-width:0;font-family:'Fredoka One',cursive;font-size:1.35rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -143,6 +145,7 @@
 .du-bp{border-radius:18px;padding:10px 6px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.15);display:flex;flex-direction:column;align-items:center;min-width:0;}
 .du-bp.win{border-color:var(--gold);box-shadow:0 0 22px rgba(255,217,61,.5);}
 .du-bav{font-size:2.4rem;line-height:1.1;}
+.du-bav[data-fig-l]{--fs:56px;}
 .du-bn{font-weight:900;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .du-bs{font-family:'Fredoka One',cursive;font-size:3rem;line-height:1.1;}
 .du-bp.kid .du-bs{color:var(--du-k);}

@@ -65,7 +65,7 @@ module.exports=function({R,ok,CUR,ls,els}){
   // ---- 5) Kamp: monsteret gir seg alltid, gaven én gang, ❄️ ----
   reset();at(12,1);R('setSetting("julGrade",1)');
   ok(R('julStars(5,5)')===3&&R('julStars(4,5)')===2&&R('julStars(3,5)')===1&&R('julStars(0,5)')===1,'jul: ❄️ 5/5 → 3, 4 → 2, ellers 1');
-  ok(R('julStars(8,8)')===3&&R('julStars(7,8)')===2&&R('julStars(6,8)')===1,'jul: ❄️ for luke 24 (8 oppgaver)');
+  ok(R('julStars(8,8)')===3&&R('julStars(7,8)')===2&&R('julStars(6,8)')===2&&R('julStars(5,8)')===1,'jul: ❄️ for luke 24 (8 oppgaver: 6 → 2)');
   ok(R('julFight(2)')===false,'jul: en låst luke kan ikke spilles');
   const before={learn:ls.get('mh_learn')||null,boss:[...ls.keys()].filter(k=>/^mh_(boss_|mst_)/.test(k)).length,coins:R('prog.coins')};
   ok(R('julFight(1)')===true&&R('S.boss')&&R('!!S.jul')&&R('S.jul.n')===1&&R('S.bossQ')===5,'jul: luke 1 = 5 oppgaver med boss-motoren');

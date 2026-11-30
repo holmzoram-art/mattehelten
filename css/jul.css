@@ -132,3 +132,4 @@
   .jul-offer.ready,.jul-offer-icon,.jul-offer-go,.jul-tree,.jul-lights i,.jul-door.ready,.jul-door.today,.jul-door.just,.jul-door.jul-wiggle,.jul-box.jul-open{animation:none;}
   .jul-door.ready,.jul-door.today{box-shadow:0 0 14px 2px rgba(255,217,61,.85),0 3px 0 rgba(0,0,0,.35);}
 }
+.jul-test{display:block;font-size:.7rem;font-family:Nunito,sans-serif;font-weight:800;color:#ffd93d;margin-top:2px;}

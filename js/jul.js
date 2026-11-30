@@ -6,7 +6,7 @@
 // Monsteret gir seg alltid til slutt, og gaven gis uansett, men bare én gang. ❄️ 1–3 etter antall riktige på første forsøk
 // (alle → 3, ≥ 80 % → 2, ellers 1); luken kan spilles igjen for flere ❄️. Påvirker ikke stjerner, mestring eller boss.
 // Oppgavene: åpne temaer i valgt klasse + de første k temaene (k = 2 + ⌈N/6⌉), uten valgfrie temaer.
-// Testmodus: ?jul=N later som det er N. desember 2026 (lagrer som vanlig).
+// Testmodus: ?jul=N later som det er N. desember 2026. Lagring rulles tilbake når siden lukkes (julRestore).
 // Lagring: mh_jul = {year, doors:{N:{stars,day,gift:true}}}; klassen i mh_settings.julGrade. Gavene er PG_ITEMS med jul:N (progression.js).
 // Figurer (figures.js, emoji uten dem): monstrene jul1–jul6 og jul24 (figMon), pets rein/snomann/pingvin, stillbildet jul-tre.
 // Kroker med typeof-vern: maps.js (banner på klassekartet), boss.js (S.jul), figures.js (julemonster i kamp), progression.js (butikken).
@@ -107,6 +107,12 @@ if(typeof BADGES!=='undefined'&&!BADGES.some(b=>b.id==='julehelt')){
 let julFake=null,julCurN=0,julPend=0,julJust=0; // julFake: testdato (?jul=N); julCurN: luken i popupen; julPend: luke som venter på klassevalg
 function julTestDate(search){const m=/[?&]jul=(\d{1,2})(?:&|$)/.exec(String(search||''));const n=m?+m[1]:0;return n>=1&&n<=31?new Date(2026,11,n,12):null;}
 try{julFake=julTestDate(location.search);}catch(e){}
+// Testmodus lagrer ikke: alt i localStorage rulles tilbake når siden lukkes (som ?boss=N), så en voksen kan prøve
+// ?jul=24 på barnets nettbrett uten å åpne lukene på forhånd.
+let julSnap=null;
+function julRestore(){const s=julSnap;if(!s)return;julSnap=null;try{const now=[];for(let i=0;i<localStorage.length;i++)now.push(localStorage.key(i));
+  now.forEach(k=>{if(!Object.prototype.hasOwnProperty.call(s,k))localStorage.removeItem(k);});Object.keys(s).forEach(k=>localStorage.setItem(k,s[k]));}catch(e){}}
+if(julFake&&typeof localStorage!=='undefined'&&typeof window!=='undefined'&&window.addEventListener){try{julSnap={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);julSnap[k]=localStorage.getItem(k);}window.addEventListener('pagehide',julRestore);}catch(e){julSnap=null;}}
 function julNow(){return julFake?new Date(julFake.getTime()):new Date();}
 function julDay(){const d=julNow();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
 // {phase:'off'|'tease'|'open', year (desemberåret), today (dagens luke 1–24, 0 = ingen), max (høyeste luke som kan åpnes), days (til 1. des)}
@@ -131,7 +137,7 @@ function julCanOpen(n,info){info=info||julInfo();return info.phase==='open'&&n>=
 
 // ---- Luken: oppgaver, monster, gave ----
 function julQ(n){return n===24?8:5;}
-function julStars(c,q){return c>=q?3:c>=q*.8?2:1;}
+function julStars(c,q){return c>=q?3:c>=q*.75?2:1;}
 function julMon(n){return n===24?JUL_BOSS:JUL_MONS[(n-1)%JUL_MONS.length];}
 function julGift(n){return typeof PG_ITEMS!=='undefined'?PG_ITEMS.find(i=>i.jul===n)||null:null;}
 function julCoins(n){return 10+(n*7)%11;} // 10–20 🪙 de andre dagene
@@ -175,7 +181,7 @@ function julScreen(){
   s=document.createElement('div');s.id='screen-jul';s.className='screen';
   s.innerHTML=`<div class="jul-wrap">
     <div class="jul-snowfall" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="left:${(i*37+11)%97}%;animation-delay:${((i*1.7)%7).toFixed(1)}s;animation-duration:${7+(i%5)}s;font-size:${.7+(i%3)*.3}rem">❄</i>`).join('')}</div>
-    <div class="jul-hdr"><button class="back-btn" onclick="julBack()" aria-label="Tilbake">←</button><div class="jul-title">Julekalender</div><div class="jul-total" id="jul-total">❄️ 0</div></div>
+    <div class="jul-hdr"><button class="back-btn" onclick="julBack()" aria-label="Tilbake">←</button><div class="jul-title">Julekalender${julFake?` <span class="jul-test">🧪 Testmodus (${julFake.getDate()}. des) – ingenting lagres</span>`:''}</div><div class="jul-total" id="jul-total">❄️ 0</div></div>
     <div class="jul-lights" aria-hidden="true">${'<i></i>'.repeat(12)}</div>
     <div class="jul-top"><span class="jul-tree" id="jul-tree">🎄</span><div class="jul-msg" id="jul-msg" onclick="julSay(this.textContent)"></div></div>
     <div class="jul-grid" id="jul-grid"></div>

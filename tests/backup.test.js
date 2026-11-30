@@ -39,7 +39,7 @@ module.exports=function({R,ok,CUR,ls,els}){
   // ============================================================
   // 2) Feil fil: vennlig melding, ingenting endres
   // ============================================================
-  const bad=[['',/tom/],['abc',/lese/],['{"app":"mattehelten","v":1,"saved":"x","data":{"mh_player":"{\\"name\\":\\"Mio\\"}"', /lese/],
+  const bad=[['',/tom/],['abc',/ødelagt eller ikke ferdig/],['{"app":"mattehelten","v":1,"saved":"x","data":{"mh_player":"{\\"name\\":\\"Mio\\"}"', /ødelagt eller ikke ferdig/],
     [J({}),/ikke en kopi/],[J([1,2]),/ikke en kopi/],[J({app:'annet',v:1,data:{mh_player:'{}'}}),/ikke en kopi/],
     [J({app:'mattehelten',v:2,data:{mh_player:'{}'}}),/nyere/],[J({app:'mattehelten',v:'1',data:{mh_player:'{}'}}),/ukjent/],
     [J({app:'mattehelten',v:1}),/mangler/],[J({app:'mattehelten',v:1,data:[]}),/mangler/],[J({app:'mattehelten',v:1,data:{}}),/tom/],
@@ -76,6 +76,8 @@ module.exports=function({R,ok,CUR,ls,els}){
   ok(ls.size===1,'bk: ingenting skrives før den voksne bekrefter');
   ok(/I filen/.test(R('parBkBoxHTML()'))&&/Mio/.test(R('parBkBoxHTML()'))&&/erstatter fremgangen/.test(R('parBkBoxHTML()'))&&/Nå på denne enheten/.test(R('parBkBoxHTML()')),'bk: bekreftelsen viser filen, enheten og advarselen');
   ok(/1\. klasse · ⭐ 4 · 👑 1 · 🌙 9 spilledager/.test(R('parBkBoxHTML()')),`bk: klasse, stjerner, kroner og spilledager i bekreftelsen`);
+  ok(!/mindre fremgang/.test(R('parBkBoxHTML()')),'bk: ingen ekstra advarsel når enheten er tom');
+  ls.set('mh_learn',J({'1:add10':{r:[],s:3},'1:sub10':{r:[],s:3}}));ok(/Kopien har mindre fremgang/.test(R('parBkBoxHTML()')),'bk: advarsel når kopien har mindre fremgang enn enheten');ls.delete('mh_learn');
   R('parBkCancel()');ok(!R('PAR_BK.pend')&&ls.size===1,'bk: Avbryt endrer ingenting');
   R(`parBkShow(parBkCheck(${J(J(f1))}))`);ok(R('parBkImport()')===true,'bk: Bytt til kopien');
   ok(Object.keys(game).every(k=>ls.get(k)===game[k])&&ls.get('fremmed')==='1','bk: samme fremgang etter import i tømt nettleser');

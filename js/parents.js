@@ -391,15 +391,15 @@ function parBkSum(d){
 // Sjekk en fil (tekst). {ok:true,f,sum,at} eller {ok:false,why}. Endrer ingenting.
 function parBkCheck(txt){
   const no=why=>({ok:false,why});
-  if(typeof txt!=='string'||!txt.trim())return no('Filen er tom.');
-  if(txt.length>PAR_BK_MAX)return no('Filen er for stor til å være en kopi fra Mattehelten.');
-  let f;try{f=JSON.parse(txt.replace(/^﻿/,''));}catch(e){return no('Filen kan ikke leses. Den kan være ødelagt eller ikke ferdig lastet ned.');}
-  if(!f||typeof f!=='object'||Array.isArray(f)||f.app!=='mattehelten')return no('Dette er ikke en kopi fra Mattehelten.');
-  if(f.v!==1)return no(typeof f.v==='number'&&f.v>1?'Kopien er laget av en nyere utgave av spillet. Last inn siden på nytt og prøv igjen.':'Kopien har en ukjent utgave.');
-  const d=f.data;if(!d||typeof d!=='object'||Array.isArray(d))return no('Kopien mangler fremgang.');
-  const ks=Object.keys(d);if(!ks.length)return no('Kopien er tom.');
-  if(ks.length>PAR_BK_KEYS||ks.some(k=>!parBkKey(k)||typeof d[k]!=='string'))return no('Kopien inneholder noe som ikke hører til spillet.');
-  if('mh_player' in d){let p=null;try{p=JSON.parse(d.mh_player);}catch(e){}if(!p||typeof p!=='object'||Array.isArray(p))return no('Kopien er ødelagt.');}
+  if(typeof txt!=='string'||!txt.trim())return no('Den er tom.');
+  if(txt.length>PAR_BK_MAX)return no('Den er for stor til å være en kopi fra Mattehelten.');
+  let f;try{f=JSON.parse(txt.replace(/^﻿/,''));}catch(e){return no('Den er ødelagt eller ikke ferdig lastet ned.');}
+  if(!f||typeof f!=='object'||Array.isArray(f)||f.app!=='mattehelten')return no('Den er ikke en kopi fra Mattehelten.');
+  if(f.v!==1)return no(typeof f.v==='number'&&f.v>1?'Den er laget av en nyere utgave av spillet. Last inn siden på nytt og prøv igjen.':'Den har en ukjent utgave.');
+  const d=f.data;if(!d||typeof d!=='object'||Array.isArray(d))return no('Den mangler fremgang.');
+  const ks=Object.keys(d);if(!ks.length)return no('Den er tom.');
+  if(ks.length>PAR_BK_KEYS||ks.some(k=>!parBkKey(k)||typeof d[k]!=='string'))return no('Den inneholder noe som ikke hører til spillet.');
+  if('mh_player' in d){let p=null;try{p=JSON.parse(d.mh_player);}catch(e){}if(!p||typeof p!=='object'||Array.isArray(p))return no('Den er ødelagt.');}
   const at=Date.parse(f.saved);
   return{ok:true,f,sum:parBkSum(d),at:isFinite(at)?at:null};
 }
@@ -446,9 +446,10 @@ function parBkBoxHTML(){
   const b=parBkInfo(),P=PAR_BK.pend;
   let h=`<p class="par-bk-last">${+b.at?`Siste kopi: <b>${parWhen(parBkDay(+b.at))}</b>`:'Ingen kopi ennå.'}</p>${parBkSafeHTML()}`;
   if(P){
+    const now=parBkSum(parBkData()),less=P.sum.stars<now.stars||P.sum.days<now.days; // en eldre kopi kan overskrive nyere fremgang
     h+=`<div class="par-bk-conf" role="group" aria-label="Hent fremgang fra fil">${parBkCardHTML(P.sum,'I filen',`<small>Lagret ${P.at?parBkDate(P.at):'(ukjent dato)'}</small>`)}`+
-      `${parBkCardHTML(parBkSum(parBkData()),'Nå på denne enheten')}`+
-      `<p class="par-bk-warn">⚠️ Dette erstatter fremgangen på denne enheten.</p>`+
+      `${parBkCardHTML(now,'Nå på denne enheten')}`+
+      `<p class="par-bk-warn">⚠️ Dette erstatter fremgangen på denne enheten.${less?' Obs: Kopien har mindre fremgang enn enheten har nå.':''}</p>`+
       `<div class="par-bk-btns"><button type="button" class="par-bk-yes" id="par-bk-yes" onclick="parBkImport()">Bytt til kopien</button><button type="button" class="par-bk-no" onclick="parBkCancel()">Avbryt</button></div></div>`;
   }else{
     h+=`<div class="par-bk-btns"><button type="button" class="par-go par-bk-save" onclick="parBkSave()">💾 Lagre fremgang</button><button type="button" class="par-bk-get" onclick="parBkPick()">📂 Hent fremgang</button></div>`+
@@ -495,8 +496,8 @@ function parBkPick(){if(parBkTest())return;parBkSay('');const i=document.getElem
 function parBkPicked(inp){const f=inp&&inp.files&&inp.files[0];if(inp)try{inp.value='';}catch(e){}if(f)parBkRead(f);}
 function parBkRead(file){
   if(!file)return;
-  if(file.size>PAR_BK_MAX){parBkShow({ok:false,why:'Filen er for stor til å være en kopi fra Mattehelten.'});return;}
-  const fail=()=>parBkShow({ok:false,why:'Filen kunne ikke leses.'});
+  if(file.size>PAR_BK_MAX){parBkShow({ok:false,why:'Den er for stor til å være en kopi fra Mattehelten.'});return;}
+  const fail=()=>parBkShow({ok:false,why:'Den kunne ikke leses.'});
   try{if(typeof FileReader==='function'){const r=new FileReader();r.onload=()=>parBkShow(parBkCheck(String(r.result||'')));r.onerror=fail;r.readAsText(file);}
     else file.text().then(t=>parBkShow(parBkCheck(t)),fail);}catch(e){fail();}
 }

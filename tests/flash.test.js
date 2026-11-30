@@ -172,5 +172,28 @@ module.exports=function({R,ok,CUR,ls,els,solve}){
      if(a){ok(a.vis&&a.vis.flash&&solveFlash(a)===a.ans&&solve(a.eq)===a.ans,'flash: Lær-oppgaven blinker og har riktig fasit');
        ok(a.say&&!EMO.test(a.say)&&a.help&&words(a.help.t)<=12&&!hasNum(a.help.t,a.ans)&&!a.help.v.flash&&quantity(a.help.v)===a.ans,`flash: Lær-hintet viser strukturen, ikke svaret: ${a.help&&a.help.t}`);
        const pr=R("learnPractice(1,'flash1',CUR[1].topics.find(t=>t.id==='flash1'),LEARN_GUIDES.flash1[LEARN_GUIDES.flash1.length-1])");ok(pr&&pr.qd&&pr.qd.ans===a.ans,'flash: Lær har en ekte øvingsoppgave');}}}
+
+  // ---- 8) Pause (K1, mh_pause): oppvarmingen kommer ikke på nytt, og et lynblikk tåler å lagres og vises igjen ----
+  {const warmStart=id=>{for(let i=0;i<80;i++){R(`battleStart(1,'${id}',null)`);if(S().current.warm)return S().current;}return null;};
+   ls.clear();R("recordRound(1,'flash1',5,8)");let w=warmStart('ten1');ok(!!w,'flash: pause: fant en runde med oppvarming');
+   if(w){ans(w.ans);R('handleNext()');ans(rightOf(S().current));const n0=S().questions.length;ok(R('pauseSave()')===true,'flash: pause: runden med oppvarming lagres');
+     const P=R("pauseGet(1,'ten1')");ok(P&&P.lp&&P.lp.warm===1&&P.q.filter(x=>x.mini).length===1,'flash: pause: oppvarmingen er lagret som brukt');
+     R("battleStart(1,'ten1',pauseGet(1,'ten1'))");ok(S().questions.length===n0&&!S().current.warm,'flash: pause: fortsettelsen starter ikke med en ny oppvarming');
+     let more=0;for(let i=0;i<14&&!R('loopRoundOver()');i++){if(S().answered)R('handleNext()');if(S().current.warm)more++;ans(rightOf(S().current));if(!S().answered)ans(rightOf(S().current));}
+     const Q=S().questions;ok(more===0&&Q.filter(x=>x.mini).length===1&&Q.filter(x=>!x.revenge&&!x.mini).length===8,'flash: pause: høyst én oppvarming i den fortsatte runden, og fortsatt 8 nye');}
+   // oppvarmingen midt i «prøv igjen»: lagres og vises igjen med lynbilde og strukturhint, uten å telle på nytt
+   ls.clear();R("recordRound(1,'flash1',5,8)");w=warmStart('sub10');ok(!!w,'flash: pause: fant en oppvarming i Minus til 10');
+   if(w){ans(w.ans+1);ok(!S().answered&&R('pauseSave()')===true,'flash: pause: oppvarming midt i prøv igjen lagres');
+     R("battleStart(1,'sub10',pauseGet(1,'sub10'))");const c=S().current;
+     ok(c&&c.warm&&c.mini&&c.vis&&c.vis.flash&&/class="vf"/.test(el('q-vis').innerHTML)&&el('loop-help').innerHTML.includes(c.hint),'flash: pause: oppvarmingen vises igjen som lynbilde med hintet');
+     ans(c.ans);ok(S().answered&&S().questions.length===1&&S().questions[0].fixed&&!S().questions[0].ok,'flash: pause: riktig på andre forsøk, ingenting telles to ganger');}
+   // et vanlig lynblikk som ikke er besvart ennå
+   ls.clear();R("battleStart(1,'flash1',null)");ans(S().current.ans);R('handleNext()');const q=S().current;
+   ok(R('pauseSave()')===true,'flash: pause: Lynblikk-runden lagres');
+   R("battleStart(1,'flash1',pauseGet(1,'flash1'))");const c=S().current;
+   ok(c&&c.key===q.key&&c.vis&&c.vis.flash===q.vis.flash&&J(c.hv)===J(q.hv)&&/^<div class="vf"/.test(el('q-vis').innerHTML),'flash: pause: samme lynblikk vises igjen, med flash');
+   ans(c.ans+1);ok(!S().answered&&el('loop-help').innerHTML.includes(c.hint),'flash: pause: hintet virker etter fortsettelsen');
+   ans(c.ans);ok(S().answered&&S().questions.length===2,'flash: pause: svaret telles én gang');
+   ls.clear();}
   R('S').current=null;R('S').boss=false;
 };

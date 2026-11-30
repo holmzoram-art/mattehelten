@@ -27,7 +27,7 @@ module.exports=function({R,ok,CUR,ls,els,solve}){
   function solveFlash(qd){
     const h=renderVis(Object.assign({},qd.vis,{flash:0})),L=look(h),q=qd.q;
     if(L.dice.length){ok(L.dice.length<=2&&L.dice.every(dieOk),`flash: terningen har et ukjent mønster ${J(L.dice)}`);
-      ok(/prikker/.test(q)&&(L.dice.length===2)===/til sammen/.test(q),`flash: spørsmålet passer ikke terningene: ${q}`);return L.dice.reduce((a,p)=>a+p.length,0);}
+      ok(/^Hvor mange (prikker|til sammen)\?$/.test(q)&&(L.dice.length===2)===/til sammen/.test(q),`flash: spørsmålet passer ikke terningene: ${q}`);return L.dice.reduce((a,p)=>a+p.length,0);}
     if(L.hands.length){ok(/fingre/.test(q)&&L.hands.every(n=>n>=0&&n<=5),`flash: hender ${J(L.hands)} ${q}`);
       if(L.hands.length===2)ok(L.hands[0]===5&&L.hands[1]>0,`flash: to hender skal være en hel hånd og noen til ${J(L.hands)}`);
       return L.hands.reduce((a,b)=>a+b,0);}

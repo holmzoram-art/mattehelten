@@ -897,7 +897,7 @@ function t12GenFlash1(g,id,opt){
   if(t==='l1t'){const n=t12R(L?3:2,6),r=t12R(0,1),D=T12_FL_DIE[n];
     return mk('Hvor mange prikker?','Se på terningen. Hvor mange prikker?',n,`${D[0]} = ?`,D[1],{kind:'die',n,r},{kind:'die',n,r},n,{tip:D[2]});}
   if(t==='l1d'){const mx=L>1?12:8;let a,b;do{a=t12R(1,6);b=t12R(1,6);}while(a+b>mx||a+b<3);const r=t12R(0,3);
-    return mk('Hvor mange prikker til sammen?','To terninger. Hvor mange prikker til sammen?',a+b,`${a} + ${b} = ?`,a===b?`Dobbel: ${a} og ${b}`:`${a} og ${b} til`,{kind:'die',d:[a,b],r},{kind:'die',d:[a,b],r},`${a}+${b}`,{a,b});}
+    return mk('Hvor mange til sammen?','To terninger. Hvor mange prikker til sammen?',a+b,`${a} + ${b} = ?`,a===b?`Dobbel: ${a} og ${b}`:`${a} og ${b} til`,{kind:'die',d:[a,b],r},{kind:'die',d:[a,b],r},`${a}+${b}`,{a,b});}
   if(t==='l1f'){const n=L===0?t12R(2,5):L===1?t12R(5,10):t12R(6,10),s=t12FlTf(n,'hånd'),v=()=>n>5?{kind:'hands',a:5,b:n-5}:{kind:'hands',a:n};
     return mk('Hvor mange fingre?','Hvor mange fingre er oppe?',n,s.eq,s.hint,v(),v(),n,{tip:s.tip});}
   if(t==='l1r'){const n=L===0?t12R(3,7):L===1?t12R(5,10):t12R(6,10),s=t12FlTf(n,'rad');

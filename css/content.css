@@ -173,6 +173,7 @@
 .vh-up,.vh-palm{fill:#ffd27a;stroke:#b7791f;stroke-width:2.5;}
 .vh-dn{fill:#eeb04a;stroke:#b7791f;stroke-width:2.5;}
 .vf .vh-hand{width:100px;height:118px;}.vf .vd{width:110px;height:110px;}
-@media(max-width:400px){.vf-box{padding:6px 4px;}.vf .lv-frame{grid-template-columns:repeat(5,24px);gap:3px;}.vf .lv-c{width:24px;height:24px;}.vf .lv-c.lv-1::before,.vf .lv-c.lv-2::before{width:18px;height:18px;}
+@media(max-width:480px){#q-card:has(.vf) .q-txt:not(.q-long){font-size:1.5rem;}} /* «Hvor mange prikker?» på én linje, så tastaturet kommer høyere opp */
+@media(max-width:400px){.vf-box{padding:6px 4px;min-height:96px;}.vf-eyes{font-size:1.8rem;}.vf .lv-frame{grid-template-columns:repeat(5,24px);gap:3px;}.vf .lv-c{width:24px;height:24px;}.vf .lv-c.lv-1::before,.vf .lv-c.lv-2::before{width:18px;height:18px;}
   .vd,.vf .vd{width:92px;height:92px;}.vh-hand{width:74px;height:87px;}.vf .vh-hand{width:88px;height:104px;}}
 @media (prefers-reduced-motion:reduce){.vf-pic,.vf-pic .lv-c.lv-2::before{animation:none;}.vf-cover{animation-duration:.01s;}}

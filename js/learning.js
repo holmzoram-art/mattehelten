@@ -57,6 +57,8 @@ function loopSibling(qd){
 // første oppgave ikke svak, og etter 2 feil på rad en lett oppgave (ikke svak, ikke samme regnemåte) før revansjen.
 function loopNext(){
   const st=loopSt(),g=S.grade,mx=loopMaxQ(),Q=S.questions,nd=loopNewDone(),l2=Q.length>=2&&!Q[Q.length-1].ok&&!Q[Q.length-2].ok;
+  // Oppvarming (K3, topics12.js: t12FlashWarm): første oppgave i runden kan være et lynblikk. Den er rundens lynoppgave (mini = ekstra, teller ikke).
+  if(!Q.length&&!st.warm&&typeof t12FlashWarm==='function'){st.warm=1;let w=null;try{w=t12FlashWarm(g,S.topicId);}catch(e){w=null;}if(w&&w.q!=null){st.miniDone=true;w.mini=true;return w;}}
   if(st.rev.length){const ri=nd>=mx?0:l2?-1:st.rev.findIndex(r=>r.at<=S.idx);
     if(ri>=0){const r=st.rev.splice(ri,1)[0];S.topicId=r.tid;return Object.assign(r.qd,{revenge:true});}}
   // seen: nye oppgaver gjentas aldri; fakta fra revansj/minioppgave (spilt eller ventende) bare når temaet er tomt for nye fakta

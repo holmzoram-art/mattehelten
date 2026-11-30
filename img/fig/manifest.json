@@ -1964,6 +1964,106 @@
     "x": 0.552,
     "y": 0.257
    }
+  },
+  "m-jul1": {
+   "kind": "mon",
+   "tid": "jul1",
+   "size": 256,
+   "anims": {
+    "idle": {
+     "n": 1
+    },
+    "au": {
+     "n": 1
+    }
+   }
+  },
+  "m-jul2": {
+   "kind": "mon",
+   "tid": "jul2",
+   "size": 256,
+   "anims": {
+    "idle": {
+     "n": 1
+    },
+    "au": {
+     "n": 1
+    }
+   }
+  },
+  "m-jul3": {
+   "kind": "mon",
+   "tid": "jul3",
+   "size": 256,
+   "anims": {
+    "idle": {
+     "n": 1
+    },
+    "au": {
+     "n": 1
+    }
+   }
+  },
+  "m-jul4": {
+   "kind": "mon",
+   "tid": "jul4",
+   "size": 256,
+   "anims": {
+    "idle": {
+     "n": 1
+    },
+    "au": {
+     "n": 1
+    }
+   }
+  },
+  "m-jul5": {
+   "kind": "mon",
+   "tid": "jul5",
+   "size": 256,
+   "anims": {
+    "idle": {
+     "n": 1
+    },
+    "au": {
+     "n": 1
+    }
+   }
+  },
+  "m-jul6": {
+   "kind": "mon",
+   "tid": "jul6",
+   "size": 256,
+   "anims": {
+    "idle": {
+     "n": 1
+    },
+    "au": {
+     "n": 1
+    }
+   }
+  },
+  "m-jul24": {
+   "kind": "mon",
+   "tid": "jul24",
+   "size": 256,
+   "anims": {
+    "idle": {
+     "n": 1
+    },
+    "au": {
+     "n": 1
+    }
+   }
+  },
+  "jul-tre": {
+   "kind": "still",
+   "size": 256,
+   "anims": {
+    "idle": {
+     "n": 1
+    }
+   }
   }
  },
  "atlas": {
@@ -2002,7 +2102,7 @@
   "p": {
    "file": "p-atlas.webp",
    "cell": 128,
-   "w": 768,
+   "w": 1152,
    "h": 128,
    "items": {
     "chick": [
@@ -2027,6 +2127,18 @@
     ],
     "unicorn": [
      640,
+     0
+    ],
+    "rein": [
+     768,
+     0
+    ],
+    "snomann": [
+     896,
+     0
+    ],
+    "pingvin": [
+     1024,
      0
     ]
    }
@@ -3033,13 +3145,73 @@
    "v": "6f968ee6",
    "bytes": 5740
   },
+  "m-jul1-idle.webp": {
+   "v": "ac9288d5",
+   "bytes": 10518
+  },
+  "m-jul1-au.webp": {
+   "v": "9b8f68b6",
+   "bytes": 10956
+  },
+  "m-jul2-idle.webp": {
+   "v": "76df5a97",
+   "bytes": 9276
+  },
+  "m-jul2-au.webp": {
+   "v": "60e78827",
+   "bytes": 10876
+  },
+  "m-jul3-idle.webp": {
+   "v": "777c326c",
+   "bytes": 9328
+  },
+  "m-jul3-au.webp": {
+   "v": "c2bcb052",
+   "bytes": 10062
+  },
+  "m-jul4-idle.webp": {
+   "v": "336188e0",
+   "bytes": 11892
+  },
+  "m-jul4-au.webp": {
+   "v": "5fc214f6",
+   "bytes": 15590
+  },
+  "m-jul5-idle.webp": {
+   "v": "deae7f95",
+   "bytes": 10790
+  },
+  "m-jul5-au.webp": {
+   "v": "cb64c7ec",
+   "bytes": 11868
+  },
+  "m-jul6-idle.webp": {
+   "v": "5afb001d",
+   "bytes": 12164
+  },
+  "m-jul6-au.webp": {
+   "v": "bdc71abb",
+   "bytes": 13528
+  },
+  "m-jul24-idle.webp": {
+   "v": "3f9b03d9",
+   "bytes": 11910
+  },
+  "m-jul24-au.webp": {
+   "v": "052b9cbb",
+   "bytes": 12480
+  },
+  "jul-tre-idle.webp": {
+   "v": "ca44fb2a",
+   "bytes": 9840
+  },
   "s-atlas.webp": {
    "v": "8e48be04",
    "bytes": 27294
   },
   "p-atlas.webp": {
-   "v": "ed2b8d5c",
-   "bytes": 27618
+   "v": "3a445397",
+   "bytes": 40870
   }
  }
 }

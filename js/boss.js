@@ -15,7 +15,8 @@
 // wrong gets its second question about 3 questions later. Win = K.O. = at least 9 of 12 right on the first try AND every core
 // topic asked with at least one right (none at 0 of 2). Grades 3+: questions mixed evenly, a missed topic comes back once
 // (a new question), and no asked topic may have only wrong answers. Otherwise the boss flees after BOSS_MAXQ questions and
-// the child gets «Øv på <tema>». The same fight engine runs «Trollet er tilbake!» (review.js: S.troll, 6 questions, 5 right wins).
+// the child gets «Øv på <tema>». The same fight engine runs «Trollet er tilbake!» (review.js: S.troll, 6 questions, 5 right wins)
+// and the Christmas calendar (jul.js: S.jul = {n,tid}, 5 questions (door 24: 8); the monster always gives up at the end).
 const BOSS_MAXQ=12,BOSS_WIN=.75;
 const BOSS_CORE={1:['add20','sub20','eq1','ten1'],2:['add100','sub100','place2','miss2']};
 const BOSSES={
@@ -201,15 +202,15 @@ function bossPlan(topics,core,q){
 // Shared fight engine (boss and «Trollet er tilbake!»). b = {name,emoji,hit,miss,ko,flee?,phases?}; o = {q,need?,tag,troll?}
 function bossBegin(g,topics,b,o){
   const gd=CUR[g];let bag=[];const seen=new Set();
-  const core=o.troll?[]:(BOSS_CORE[g]||[]).filter(id=>topics.some(t=>t.id===id));
-  const base={id:o.troll?'troll':'boss'+g,name:b.name,icon:b.emoji,
+  const core=o.troll||o.jul?[]:(BOSS_CORE[g]||[]).filter(id=>topics.some(t=>t.id===id));
+  const base={id:o.jul?'jul':o.troll?'troll':'boss'+g,name:b.name,icon:b.emoji,
     gen(gg){ // 1.–2. kl.: fast plan (kjernetemaer 2 ganger); ellers jevn blanding der et bommet tema kommer igjen én gang, ca. 3 oppgaver senere
       const i=S.questions.length,P=S.bossPlan;let t=null;
       if(P&&P.length){ // et kjernetema med bare feil får sin andre oppgave ca. 3 oppgaver senere (antallet per tema endres ikke)
         let j=P.findIndex((k,jj)=>{const id=topics[k].id,st=S.bossStats[id];return jj>0&&st&&st.n>0&&st.ok===0&&i-(S.bossAt[id]??-9)>=3;});
         if(j<=0){const pv=S.bossTopic&&S.bossTopic.id;j=Math.max(0,P.findIndex(k=>topics[k].id!==pv));} // ikke samme tema to ganger på rad
         t=topics[P.splice(j,1)[0]];}
-      else if(!S.troll&&!P)t=topics.find(x=>{const st=S.bossStats[x.id];return st&&st.n===1&&st.ok===0&&i-(S.bossAt[x.id]??-9)>=3;})||null;
+      else if(!S.troll&&!S.jul&&!P)t=topics.find(x=>{const st=S.bossStats[x.id];return st&&st.n===1&&st.ok===0&&i-(S.bossAt[x.id]??-9)>=3;})||null;
       if(!t){if(!bag.length)bag=bossShuffle(topics.map((_,k)=>k));t=topics[bag.pop()];}
       S.bossTopic=t;S.topicId=t.id;S.bossAt[t.id]=i; // so recordAttempt/fb use the real topic
       let qd=t.gen(gg,t.id),n=0;
@@ -223,7 +224,7 @@ function bossBegin(g,topics,b,o){
   const topic=new Proxy(base,{get(ob,k){return k in ob?ob[k]:(S.bossTopic||topics[0])[k];}});
   const need=o.need||Math.ceil(o.q*BOSS_WIN-1e-9);
   S={grade:g,topicId:topics[0].id,topic,maxQ:o.q,questions:[],idx:0,score:0,streak:0,combo:0,current:null,answered:false,enemyHp:100,playerHp:100,enemyDefeated:false,
-     boss:true,troll:!!o.troll,bossB:b,bossQ:o.q,bossNeed:need,bossTag:o.tag||'👑 ',bossTopics:topics,bossCore:core,bossPlan:core.length?bossPlan(topics,core,o.q):null,
+     boss:true,troll:!!o.troll,jul:o.jul||null,bossB:b,bossQ:o.q,bossNeed:need,bossTag:o.tag||'👑 ',bossTopics:topics,bossCore:core,bossPlan:core.length?bossPlan(topics,core,o.q):null,
      bossPts:need*10,bossMax:need*10,bossPhase:0,bossEmoji:b.emoji,bossFled:false,bossOver:false,bossTopic:null,bossStats:{},bossAt:{},bossLog:[]};
   document.getElementById('player-avatar').textContent=bossHero();
   document.getElementById('player-name').textContent=getPlayer().name;
@@ -235,7 +236,7 @@ function bossBegin(g,topics,b,o){
   const qc=document.getElementById('q-card');
   qc.style.setProperty('--qc1',gd.c1);qc.style.setProperty('--qc2',gd.c2);
   const sg=document.getElementById('screen-game');
-  sg.classList.add('boss-mode');sg.classList.toggle('boss-final',g===10&&!o.troll);sg.classList.toggle('troll-mode',!!o.troll);
+  sg.classList.add('boss-mode');sg.classList.toggle('boss-final',g===10&&!o.troll&&!o.jul);sg.classList.toggle('troll-mode',!!o.troll);sg.classList.toggle('jul-mode',!!o.jul);
   buildNumpad(g);
   renderHUD();
   showScreen('game');
@@ -268,14 +269,14 @@ function bossHit(){
   bossLogLast(true);
   const c=bossFirstOk();
   let pts=Math.max(0,S.bossMax-10*c);
-  if(pts<=0&&(!bossVerdict(S.bossStats,c,S.bossNeed,S.bossCore)||S.troll&&S.questions.length<(S.bossQ||TROLL_Q)))pts=5;
+  if(pts<=0&&(!bossVerdict(S.bossStats,c,S.bossNeed,S.bossCore)||(S.troll||S.jul)&&S.questions.length<(S.bossQ||TROLL_Q)))pts=5;
   S.bossPts=pts;
   return pts<=0?0:Math.max(1,Math.round(pts/S.bossMax*100));
 }
 
 function bossProg(){
   const Q=S.bossQ||BOSS_MAXQ,n=Math.min(S.idx+(S.answered?0:1),Q);
-  document.getElementById('prog-label').textContent=S.troll?`🧌 Trollet · ${n} av ${Q}`:`👑 Boss · ${n} av ${Q}`;
+  document.getElementById('prog-label').textContent=S.jul?`🎄 Luke ${S.jul.n} · ${n} av ${Q}`:S.troll?`🧌 Trollet · ${n} av ${Q}`:`👑 Boss · ${n} av ${Q}`;
   document.getElementById('prog-fill').style.width=Math.min(100,S.idx/Q*100)+'%';
 }
 
@@ -288,8 +289,9 @@ function bossAfterAnswer(){
   const fig=(a,o)=>{if(typeof figBoss==='function')figBoss(av,S.grade,a,o);};
   if(!S.answered){fig('taunt',{once:true});setSpeech(`${S.bossEmoji} ${pick(b.miss)}`);bossProg();return;} // a second try is open (A2): wait for the final answer
   if(ok){S.playerHp=Math.min(100,S.playerHp+5);document.getElementById('player-hp').style.width=S.playerHp+'%';} // long fight: hits heal a little
-  // Last question: enough hits wins even if this one was wrong (the troll only falls at the end, so every topic gets all its questions)
-  if(!S.enemyDefeated&&S.idx>=(S.bossQ||BOSS_MAXQ)&&bossVerdict(S.bossStats,bossFirstOk(),S.bossNeed,S.bossCore)){
+  // Last question: enough hits wins even if this one was wrong (the troll only falls at the end, so every topic gets all its questions).
+  // The Christmas monster (S.jul) always gives up at the end.
+  if(!S.enemyDefeated&&S.idx>=(S.bossQ||BOSS_MAXQ)&&(S.jul||bossVerdict(S.bossStats,bossFirstOk(),S.bossNeed,S.bossCore))){
     S.enemyDefeated=true;S.enemyHp=0;S.bossPts=0;document.getElementById('enemy-hp').style.width='0%';}
   let line;
   if(S.enemyDefeated){
@@ -321,7 +323,7 @@ function bossAfterAnswer(){
   }
   setSpeech(`${S.bossEmoji} ${line}`);
   bossProg();
-  document.getElementById('next-btn').textContent=S.enemyDefeated?'🏆 Se seieren!':S.bossFled?'Videre →':'Neste →';
+  document.getElementById('next-btn').textContent=S.enemyDefeated?(S.jul?'🎁 Se gaven!':'🏆 Se seieren!'):S.bossFled?'Videre →':'Neste →';
 }
 
 // handleNext hook
@@ -333,7 +335,7 @@ function bossNext(){
 }
 
 function bossCleanup(){
-  document.getElementById('screen-game').classList.remove('boss-mode','boss-final','troll-mode');
+  document.getElementById('screen-game').classList.remove('boss-mode','boss-final','troll-mode','jul-mode');
   document.getElementById('enemy-avatar').classList.remove('boss-flee','boss-morph');if(typeof figClear==='function')figClear(document.getElementById('enemy-avatar'));
 }
 
@@ -349,6 +351,7 @@ function bossWeakest(){
 // ---- Result overlay: win (big celebration) or flee ("Nesten!" + «Øv på <tema>») ----
 function showBossResult(win){
   if(S.bossOver)return;
+  if(S.jul&&typeof julResult==='function'){S.bossOver=true;julResult();return;} // julekalenderen (jul.js)
   if(S.troll&&typeof trollResult==='function'){S.bossOver=true;trollResult(win);return;}
   S.bossOver=true;
   const g=S.grade,b=BOSSES[g];
@@ -421,6 +424,7 @@ function bossPractice(id){
 function bossRetry(){
   document.getElementById('boss-result').classList.remove('show');
   bossCleanup();
+  if(S.jul&&typeof julRetry==='function')return julRetry();
   if(S.troll&&typeof startTroll==='function')startTroll(true);else startBoss(S.grade);
 }
 

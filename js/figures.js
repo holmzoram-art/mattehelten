@@ -149,8 +149,17 @@ function figSet(el,id,anim,opts){
   anim=f.anims[anim]?anim:'idle';opts=opts||{};
   return figUse(el,{m:'bg',id,anim,opts},opts.f0?null:Object.keys(f.anims).map(a=>figSrcOf(id,a))); // resten av stripene trengs snart (kamp)
 }
-function figBossId(g){return typeof S!=='undefined'&&S&&S.troll?FIG_TROLL:FIG_BOSS[g]||null;}
-function figBoss(el,g,anim,opts){const id=figBossId(g);if(!id||!FIG[id]){figClear(el);return false;}return figSet(el,id,anim||'idle',opts);}
+function figBossId(g){if(typeof S!=='undefined'&&S&&S.jul)return figMonId(S.jul.tid);return typeof S!=='undefined'&&S&&S.troll?FIG_TROLL:FIG_BOSS[g]||null;}
+function figBoss(el,g,anim,opts){const id=figBossId(g);if(!id||!FIG[id]){figClear(el);return false;}
+  if(S&&S.jul)return figJulMon(el,id,anim); // julekalenderen (jul.js): 2D-monster med idle og au
+  return figSet(el,id,anim||'idle',opts);}
+// Julemonsteret i boss-motoren: au ved treff (kort) og når det gir seg (blir stående), ellers idle
+function figJulMon(el,id,anim){
+  const au=(anim==='hit'||anim==='fall')&&FIG[id].anims.au;clearTimeout(el._figJ);
+  const r=figSet(el,id,au?'au':'idle');
+  if(au&&anim==='hit')el._figJ=setTimeout(()=>{if(el._fig&&el._fig.id===id&&!(S&&S.enemyDefeated))figSet(el,id,'idle');},600);
+  return r;
+}
 function figBossIntro(g){const el=document.getElementById('bi-emoji'),id=g==='troll'?FIG_TROLL:FIG_BOSS[g];if(id&&FIG[id])figSet(el,id,'taunt',{once:true});else figClear(el);}
 // Boss-porten på temakartet: bossens ramme 0 (bare når den er åpen og ikke slått, ellers emoji)
 function figBossGate(el,g,open){const id=FIG_BOSS[g];if(!el||!id||!FIG[id]||!open){figClear(el);return false;}return figSet(el,id,'idle',{f0:true});}

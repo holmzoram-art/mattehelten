@@ -196,16 +196,18 @@ function julMsg(info,st){
 function julRender(){
   const s=julScreen();if(!s)return;
   const info=julInfo(),st=julState(info.year),g=julGrade(),just=julJust;julJust=0;
+  const wr=s.querySelector&&s.querySelector('.jul-wrap');if(wr){wr.scrollTop=0;wr.scrollLeft=0;} // en fokusert luke skal aldri dytte innholdet
   document.getElementById('jul-total').textContent=`❄️ ${julTotal(st)}`;
   const tr=document.getElementById('jul-tree');if(tr&&typeof figStill==='function')figStill(tr,'jul-tre'); // juletreet som figur når den finnes
   document.getElementById('jul-msg').textContent=julMsg(info,st);
   document.getElementById('jul-grid').innerHTML=JUL_ORDER.map((n,i)=>{
     const d=julDoor(st,n),open=julCanOpen(n,info),today=n===info.today,it=julGift(n);
     const cls=['jul-door',d?'done':open?'ready':'locked',today&&'today',n===24&&'big',n===just&&'just'].filter(Boolean).join(' ');
-    const inner=d?`<span class="jul-dn">${n}</span><span class="jul-dg">${it?julEsc(it.emoji):'🪙'}</span><span class="jul-ds">${julSnow(d.stars)}</span>`:
+    const inner=d?`<span class="jul-dn">${n}</span><span class="jul-dg"${it&&it.slot==='pet'?` data-pet="${it.id}"`:''}>${it?julEsc(it.emoji):'🪙'}</span><span class="jul-ds">${julSnow(d.stars)}</span>`:
       `<span class="jul-dnum">${n}</span>${today?'<span class="jul-dtag">I dag!</span>':open?'':'<span class="jul-dlock">🔒</span>'}`;
     return `<button type="button" class="${cls}" style="--dc:${JUL_COLS[(i*3)%JUL_COLS.length]}" onclick="julTap(${n})" aria-label="Luke ${n}${d?', åpnet':open?', klar':', låst'}">${inner}</button>`;
   }).join('');
+  if(typeof figPet==='function'&&s.querySelectorAll)s.querySelectorAll('#jul-grid [data-pet]').forEach(e=>figPet(e,e.getAttribute('data-pet'))); // pets som bilder
   const gb=document.getElementById('jul-gradebtn');gb.textContent=g?`🎒 ${g}. klasse · Bytt`:'🎒 Velg klasse';
   const tt=document.getElementById('jul-test');tt.textContent=julFake?`🧪 Testmodus: ${julFake.getDate()}. desember`:'';
   if(info.today&&!julDoor(st,info.today))julWarm(info.today);
@@ -331,7 +333,7 @@ function julResult(){
   if(typeof figClear==='function')figClear(em);
   em.className='boss-emoji boss-ko jul-box';em.textContent='🎁';
   const reveal=it?it.emoji:first?'🪙':'❄️';
-  setTimeout(()=>{if(o.classList.contains('show')&&S.jul&&S.jul.n===n){em.textContent=reveal;em.classList.add('jul-open');tone(1046,.12,'triangle',.18);}},julRM()?0:800);
+  setTimeout(()=>{if(o.classList.contains('show')&&S.jul&&S.jul.n===n){em.textContent=reveal;em.classList.add('jul-open');if(it&&it.slot==='pet'&&typeof figPet==='function')figPet(em,it.id);tone(1046,.12,'triangle',.18);}},julRM()?0:800);
   const title=first?(n===24?'God jul, Julehelt! 🎄':`Luke ${n} er åpnet! 🎉`):more?`${more} ${more===1?'ny':'nye'} ❄️! 🎉`:'Bra jobba! 🎉';
   document.getElementById('br-title').textContent=title;
   const eq=pgEquipped(),worn=it&&eq[it.slot]===it.id;

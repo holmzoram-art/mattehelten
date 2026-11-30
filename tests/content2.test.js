@@ -3,7 +3,7 @@
 // tegningen (HTML/SVG fra renderVis) og svarknappene – og finner svaret selv.
 module.exports=function({R,ok,CUR,ls,els,submit,submitCh,solve}){
   const NEW=[[1,'pat1'],[2,'line2'],[2,'count2']];
-  const ORDER={1:['add10','sub10','ten1','cmp1','pat1','seq1','eq1','add20','sub20','clock1'],2:['place2','line2','count2','add100','sub100','miss2','even2','money2','dbl2','mul25']};
+  const ORDER={1:['add10','sub10','ten1','flash1','cmp1','pat1','seq1','eq1','add20','sub20','clock1'],2:['place2','line2','count2','add100','sub100','miss2','even2','money2','dbl2','mul25']};
   const renderVis=R('renderVis'),fmtSub=R('fmtSub'),EXTRA=R('window.EXTRA_SUBS')||{},LG=R('LEARN_GUIDES');
   const EMO=/\p{Extended_Pictographic}/u,J=JSON.stringify;
   const BAD=/\b(pa|Naesten|Storst|storst|storre|sma|lan|gar|fa|forste|Niva|Sporsmal|hoyre|naer|monster|monsteret)\b|undefined|NaN|Infinity|\[object|\bnull\b/;
@@ -16,7 +16,7 @@ module.exports=function({R,ok,CUR,ls,els,submit,submitCh,solve}){
   // ---- 1) Rekkefølge, valgfrie temaer, boss, opplåsing ----
   for(const g of [1,2])ok(J(CUR[g].topics.map(t=>t.id))===J(ORDER[g]),`c2: grade ${g} order ${CUR[g].topics.map(t=>t.id)}`);
   ok(topic(1,'pat1').optional===true&&topic(2,'count2').optional===true&&!topic(2,'line2').optional,'c2: Mønster og Tell til 100 er valgfrie, Tallinja teller');
-  ok(J(R("mstCore(1).map(t=>t.id)"))===J(ORDER[1].filter(x=>x!=='pat1')),'c2: bossen i 1. kl. bruker ikke Mønster');
+  ok(J(R("mstCore(1).map(t=>t.id)"))===J(ORDER[1].filter(x=>x!=='pat1'&&x!=='flash1')),'c2: bossen i 1. kl. bruker ikke Mønster (eller Lynblikk)');
   ok(J(R("mstCore(2).map(t=>t.id)"))===J(ORDER[2].filter(x=>x!=='count2'&&x!=='mul25')),'c2: bossen i 2. kl. bruker Tallinja, ikke Tell til 100');
   ls.clear();R("recordRound(1,'cmp1',8,8)");
   ok(R(`isTopicUnlocked(1,${ORDER[1].indexOf('pat1')})`)&&R(`isTopicUnlocked(1,${ORDER[1].indexOf('seq1')})`),'c2: Mønster og Tallrekker åpnes etter Størst og minst (valgfritt tema stenger ikke)');

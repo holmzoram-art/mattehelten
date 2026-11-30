@@ -12,9 +12,15 @@ let S={grade:null,topicId:null,topic:null,questions:[],idx:0,score:0,streak:0,co
 const TQ=8;
 
 function startGame(g,topicId){
+  if(pauseAsk(g,topicId))return; // en stoppet runde i temaet: «Fortsett der du slapp?» (pause, nederst i fila)
+  battleStart(g,topicId,null);
+}
+// Ny runde (P=null) eller fortsettelse av en lagret pause (P fra pauseGet)
+function battleStart(g,topicId,P){
   const gd=CUR[g],topic=gd.topics.find(t=>t.id===topicId);
   if(S&&S._autoT)clearTimeout(S._autoT);
   S={grade:g,topicId,topic,questions:[],idx:0,score:0,streak:0,combo:0,current:null,answered:false,enemyHp:100,playerHp:100,enemyDefeated:false};
+  if(P)pauseApply(P);
   const p=getPlayer();
   document.getElementById('player-avatar').textContent=p.emoji;
   document.getElementById('player-name').textContent=p.name;
@@ -22,18 +28,20 @@ function startGame(g,topicId){
   ea.textContent=mo.e;if(mo.a)ea.setAttribute('data-fun-idle',mo.a);else ea.removeAttribute('data-fun-idle');
   if(typeof figMon==='function')figMon(ea,g,topicId); // monsteret som figur (figures.js)
   document.getElementById('enemy-name').textContent=mo.n;
-  document.getElementById('player-hp').style.width='100%';
-  document.getElementById('enemy-hp').style.width='100%';
+  document.getElementById('player-hp').style.width=S.playerHp+'%';
+  document.getElementById('enemy-hp').style.width=S.enemyHp+'%';
   const qc=document.getElementById('q-card');
   qc.style.setProperty('--qc1',gd.c1);
   qc.style.setProperty('--qc2',gd.c2);
   buildNumpad(g);
-  setSpeech('Klar til kamp? ⚔️',true);
-  loadQuestion();
+  setSpeech(P?'Vi fortsetter! ⚔️':'Klar til kamp? ⚔️',true);
+  const over=P?pauseShow():(loadQuestion(),false);
   renderHUD();
   showScreen('game');
-  if(loopFocusOK()&&!isChoiceQ(S.current))document.getElementById('ans-input').focus({preventScroll:true}); // fokus først når skjermen vises
+  if(!over&&!S.answered&&loopFocusOK()&&!isChoiceQ(S.current))document.getElementById('ans-input').focus({preventScroll:true}); // fokus først når skjermen vises
   fxStart(false); // BATTLE FX: entrance + reset
+  if(P&&typeof fxCombo==='function')fxCombo(S.combo);
+  if(over)showChest(); // alt var besvart da barnet stoppet: rett til kista
 }
 function retrySession(){startGame(S.grade,S.topicId);}
 
@@ -58,9 +66,9 @@ function buildNumpad(g){
   });
 }
 
-function loadQuestion(){
+function loadQuestion(q0){
   loopDisarm();
-  const qd=loopNext(); // learning.js: revansj, minioppgave, ingen gjentakelse, maks én 0-oppgave, tak på svake
+  const qd=q0&&typeof q0==='object'&&q0.q!=null?q0:loopNext(); // q0: oppgaven fra en pause; ellers learning.js: revansj, minioppgave, ingen gjentakelse, maks én 0-oppgave, tak på svake
   S.current=qd;S.answered=false;qd._t0=Date.now();
   const cat=document.getElementById('q-cat');
   cat.textContent=qd.revenge?'🔁 Revansj!':qd.mini?'⚡ Lynoppgave':(qd.type||'');
@@ -349,4 +357,116 @@ function showParentReport(){
   else{const tw=bad.length?fmtSub(bad[0].sub):'noen oppgaver';rec.innerHTML=`Spillet gir ekstra trening på <strong>${tw}</strong> automatisk. 10 min om dagen gir stor fremgang!`+goal;}
   if(typeof parentsLink==='function')parentsLink(); // «Se hele oversikten» (parents.js)
   showScreen('parent');
+}
+
+// ============================================================
+// PAUSE UTEN TAP: ← → «Stopp» i en vanlig runde lagrer runden, og neste start av samme tema spør «Fortsett der du slapp?»
+// ============================================================
+// mh_pause = {'<g>:<id>':{v:1,g,id,at:<ms>,q:S.questions,idx,score,streak,combo,ehp,php,coins,ko,ans,lp:S.lp,cur,ce,mx?}} – bare data.
+// cur = oppgaven som vises (også midt i «prøv igjen»: cur._n=1 og ce = raden i q), ans = oppgaven var ferdig (neste hentes ved start).
+// Ærlig: fortsettelsen bruker de samme besvarte oppgavene og den samme åpne oppgaven, så barnet kan ikke hoppe over en vanskelig
+// oppgave eller få et bedre resultat ved å stoppe. Første forsøk er alt lagret (mh_stats, mestring per sub) og telles ikke på nytt.
+// Ikke boss, troll eller julekalender (S.boss). Utløper etter 2 døgn. Pausen slettes når den fortsettes.
+const PAUSE_MS=2*864e5;
+let PZ=null; // dialogen som vises: {g,id}
+function pauseAll(){const o=mhLoad('mh_pause',{});return o&&typeof o==='object'&&!Array.isArray(o)?o:{};}
+function pauseNum(x){return typeof x==='number'&&isFinite(x);}
+function pauseNew(Q){return (Q||[]).filter(e=>e&&!e.revenge&&!e.mini).length;}
+// Gyldig og ikke utløpt?
+function pauseValid(P,g,id,now){
+  if(!P||typeof P!=='object'||P.v!==1||+P.g!==+g||P.id!==id||!pauseNum(P.at))return false;
+  const age=(now||Date.now())-P.at;if(age<-36e5||age>=PAUSE_MS)return false;
+  if(!Array.isArray(P.q)||!P.q.length||P.q.some(e=>!e||typeof e!=='object'))return false;
+  if(![P.idx,P.score,P.streak,P.combo,P.ehp,P.php].every(pauseNum))return false;
+  const mx=pauseNum(P.mx)?P.mx:TQ;if(pauseNew(P.q)>mx)return false;
+  if(!P.ans){const c=P.cur;if(!c||typeof c!=='object'||c.q==null||c.ans==null)return false;if(c._n&&P.ce!==P.q.length-1)return false;}
+  if(P.lp!=null&&(typeof P.lp!=='object'||!Array.isArray(P.lp.rev)))return false;
+  return !!(CUR[g]&&CUR[g].topics.some(t=>t.id===id));
+}
+// Lagret pause for temaet, eller null (en utløpt eller ødelagt pause glemmes)
+function pauseGet(g,id){
+  const o=pauseAll(),k=g+':'+id;if(!o[k])return null;
+  if(pauseValid(o[k],g,id))return o[k];
+  delete o[k];mhSave('mh_pause',o);return null;
+}
+function pauseDrop(g,id){const o=pauseAll(),k=g+':'+id;if(!(k in o))return false;delete o[k];mhSave('mh_pause',o);return true;}
+// «Stopp» i ←-dialogen (learn.js: battleBackStop): lagre runden. Gir true når den ble lagret.
+function pauseSave(now){
+  if(!S||S.boss||S.chestDone||!S.grade||!Array.isArray(S.questions)||!S.questions.length)return false;
+  const id=S.topic&&S.topic.id||S.topicId,c=!S.answered&&S.current&&typeof S.current==='object'?S.current:null;
+  let cur=null,ce=-1;
+  if(c){cur=Object.assign({},c);delete cur._e;delete cur._t0;if(c._e){ce=S.questions.indexOf(c._e);if(ce<0)delete cur._n;}}
+  const P={v:1,g:S.grade,id,at:now||Date.now(),q:S.questions,idx:S.idx,score:S.score,streak:S.streak,combo:S.combo,ehp:S.enemyHp,php:S.playerHp,
+    coins:S.funCoins||0,ko:!!S.enemyDefeated,ans:!cur,lp:S.lp||null,cur,ce};
+  if(pauseNum(S.maxQ))P.mx=S.maxQ;
+  let d;try{d=JSON.parse(JSON.stringify(P));}catch(e){return false;} // bare data (ingen funksjoner eller lenker)
+  const o=pauseAll(),t=d.at;Object.keys(o).forEach(k=>{const x=o[k];if(!x||!pauseNum(x.at)||t-x.at>=PAUSE_MS)delete o[k];}); // rydd utløpte
+  o[S.grade+':'+id]=d;mhSave('mh_pause',o);
+  return pauseAll()[S.grade+':'+id]!=null;
+}
+// Legg den lagrede runden inn i S (kalles fra battleStart etter at S er nullstilt)
+function pauseApply(P){
+  const Q=P.q.map(e=>Object.assign({},e));
+  Object.assign(S,{questions:Q,idx:P.idx,score:P.score,streak:P.streak,combo:P.combo,enemyHp:Math.max(0,Math.min(100,P.ehp)),playerHp:Math.max(10,Math.min(100,P.php)),
+    funCoins:pauseNum(P.coins)?P.coins:0,enemyDefeated:!!P.ko,answered:!!P.ans,current:null});
+  if(P.lp&&typeof P.lp==='object')S.lp=JSON.parse(JSON.stringify(P.lp));
+  if(pauseNum(P.mx))S.maxQ=P.mx;
+  if(!P.ans&&P.cur){const c=JSON.parse(JSON.stringify(P.cur));if(c._n&&Q[P.ce])c._e=Q[P.ce];else delete c._n;S.current=c;}
+}
+// Vis der barnet slapp: samme oppgave (med hintet hvis det var midt i «prøv igjen»), ellers neste. Gir true når runden alt er ferdig.
+function pauseShow(){
+  if(S.answered||!S.current){S.answered=true;if(loopRoundOver()){updateBattleProg();return true;}loadQuestion();return false;}
+  const qd=S.current;loadQuestion(qd);
+  if(qd._n&&qd._e){ // midt i «prøv igjen»: hintet igjen (ingenting telles på nytt)
+    const e=qd._e,h=loopHint(qd,e.given,e.misc),el=loopHelpEl(),inp=document.getElementById('ans-input');
+    inp.className='ans-input retry';
+    if(isChoiceQ(qd)){const ch=document.getElementById('q-choices');if(ch&&ch.children)[...ch.children].forEach(b=>{if(b.textContent===String(e.givenTxt)){b.classList.add('wrong');b.disabled=true;}});}
+    if(el){const vh=renderVis(h.v);el.innerHTML=`<div class="loop-help-t">💡 ${loopNb(h.t)}</div>${vh?`<div class="loop-vis">${vh}</div>`:''}`;el.className='loop-help show';}
+    document.getElementById('q-hint').textContent='';
+    loopProg();
+  }
+  return false;
+}
+// Hvor langt barnet kom: n = oppgaven barnet er på (1–mx), done = ferdige nye oppgaver
+function pauseWhere(P){const mx=pauseNum(P.mx)?P.mx:TQ,open=!P.ans&&P.cur&&P.cur._n&&!P.cur.revenge&&!P.cur.mini?1:0,done=pauseNew(P.q)-open;return{n:Math.max(1,Math.min(mx,done+1)),mx,done};}
+function pauseEl(){
+  let o=document.getElementById('pz-overlay');if(o||!document.createElement||!document.body)return o;
+  o=document.createElement('div');o.id='pz-overlay';o.className='bk-overlay pz-overlay';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','pz-title');
+  o.onclick=e=>{if(e.target===o)pauseLater();};
+  document.body.appendChild(o);
+  if(document.addEventListener)document.addEventListener('keydown',e=>{if(e.key==='Escape'&&o.classList.contains('show')){e.preventDefault();pauseLater();}});
+  return o;
+}
+// Start av et tema med en lagret pause: spør om barnet vil fortsette. Gir true når dialogen vises (startGame venter).
+function pauseAsk(g,id){
+  let P=null;try{P=pauseGet(g,id);}catch(e){P=null;}
+  if(!P)return false;
+  const o=pauseEl();if(!o)return false;
+  PZ={g,id};
+  const w=pauseWhere(P),mo=typeof funMonster==='function'?funMonster(g,id):{e:ENEMIES[g]||'👾'},hero=getPlayer().emoji,esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  const sub=P.ko?'Monsteret er slått! Se premien 🎁':`Du var på oppgave ${w.n} av ${w.mx}.`;
+  const dots=Array.from({length:w.mx},(_,i)=>`<i${i<w.done?' class="on"':''}></i>`).join('');
+  o.innerHTML=`<div class="bk-card"><div class="bk-faces"><span id="pz-hero">${esc(hero)}</span><span class="bk-vs">⚔️</span><span>${esc(mo.e)}</span></div>`+
+    `<div class="bk-title" id="pz-title">Fortsett der du slapp?</div><div class="bk-sub">${sub}</div><div class="pz-dots" aria-hidden="true">${dots}</div>`+
+    `<div class="bk-btns"><button type="button" class="bk-stay" id="pz-go" onclick="pauseResume()">Fortsett ⚔️</button><button type="button" class="bk-stop" onclick="pauseLater()">Ikke nå</button></div></div>`;
+  o.classList.add('show');
+  const b=document.getElementById('pz-go');if(b&&b.focus)try{b.focus({preventScroll:true});}catch(e){}
+  if(typeof speak==='function')try{speak(`Fortsett der du slapp? ${P.ko?'Monsteret er slått!':`Du var på oppgave ${w.n} av ${w.mx}.`}`,{grade:g});}catch(e){}
+  return true;
+}
+function pauseClose(){const o=document.getElementById('pz-overlay');if(o&&o.classList)o.classList.remove('show');}
+// «Fortsett»: runden fortsetter der den slapp (pausen slettes, så den kan ikke brukes to ganger)
+function pauseResume(){
+  const p=PZ;PZ=null;pauseClose();if(!p)return false;
+  const P=pauseGet(p.g,p.id);
+  if(!P){battleStart(p.g,p.id,null);return false;} // utløpt i mellomtiden: ny runde
+  pauseDrop(p.g,p.id);
+  battleStart(p.g,p.id,P);return true;
+}
+// «Ikke nå»: pausen beholdes. Fra Lær eller kampen: tilbake til kartet.
+function pauseLater(){
+  const p=PZ;PZ=null;pauseClose();
+  if(typeof ttsStop==='function')try{ttsStop();}catch(e){}
+  const cur=document.querySelector&&document.querySelector('.screen.active'),k=cur&&cur.id?String(cur.id).replace(/^screen-/,''):'grades';
+  if(!/^(grades|topics|results|parents|parent)$/.test(k)){if(p&&typeof selectGrade==='function')selectGrade(p.g);else showScreen('grades');}
 }

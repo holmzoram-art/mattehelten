@@ -4,7 +4,8 @@
 // Inngang: «👪 Hold inne for voksne» øverst på klassekartet (hold inne i 2 s, parHold*), eller «Se hele oversikten»
 // i rundens rapport (showParentReport → parentsLink). Skjermen #screen-parents lages fra JS (parentsScreen).
 // Leser: mh_stats (learning.js), mh_learn via topicStars/hasCrown/mstLastDay (mastery.js), mh_fam (curriculum.js), mh_player.
-// Skriver bare innstillinger med setSetting('session'|'tts'|'startGrade'|'fig'). Ingen knapp sletter fremgang.
+// Skriver innstillinger med setSetting('session'|'tts'|'startGrade'|'fig'). «💾 Ta med helten»: kopi av fremgangen som fil,
+// og «Hent fremgang» som bytter ut fremgangen med en kopi (bare spillets nøkler, etter at den voksne har sett hva som er i filen).
 const PAR_HOLD_MS=2000,PAR_SESSION_MIN=2,PAR_SESSION_MAX=8,PAR_LOW=.65;
 const PAR={from:'grades',t0:0,tm:0,tipT:0,savedT:0,metric:'min',opened:0};
 const PAR_WD=['søndag','mandag','tirsdag','onsdag','torsdag','fredag','lørdag'],PAR_MON=['jan.','feb.','mars','april','mai','juni','juli','aug.','sep.','okt.','nov.','des.'];
@@ -345,13 +346,171 @@ function parHTML(){
   const tile=(ic,v,l)=>`<div class="par-tile"><div class="par-tile-v">${ic} ${v}</div><div class="par-tile-l">${l}</div></div>`;
   return `<div class="par-card"><div class="par-top"><button type="button" class="par-back" onclick="parentsBack()">← ${PAR.from==='parent'?'Tilbake til rapporten':'Tilbake til spillet'}</button></div>`+
     `<header class="par-hero"><div class="par-hero-ic" aria-hidden="true">👪</div><div><h1>For voksne</h1><p>Slik går det med matten${nm?` for ${parEsc(nm)}`:''} · ${PAR_WD[now.getDay()]} ${now.getDate()}. ${PAR_MON[now.getMonth()]}</p></div></header>`+
-    `<nav class="par-nav" aria-label="Hopp til">${[['rec','Øv på nå'],['err','Typiske feil'],['top','Temaer'],['time','Tid'],['set','Innstillinger']].map(([k,l])=>`<button type="button" onclick="parGo('${k}')">${l}</button>`).join('')}</nav>`+
+    `<nav class="par-nav" aria-label="Hopp til">${[['rec','Øv på nå'],['err','Typiske feil'],['top','Temaer'],['time','Tid'],['set','Innstillinger'],['bk','Kopi']].map(([k,l])=>`<button type="button" onclick="parGo('${k}')">${l}</button>`).join('')}</nav>`+parBkNudgeHTML()+
     `<section class="par-sec par-sum" aria-label="Denne uka"><h2>📅 Denne uka <small>fra mandag</small></h2><div class="par-tiles">${tile('⏱️',parMin(w.ms),'minutter')}${tile('✏️',w.n,'oppgaver')}${tile('🎯',wp===null?'–':wp+' %','riktig første gang')}${tile('📆',w.days,w.days===1?'dag spilt':'dager spilt')}</div>`+
     `<p class="par-note">Forrige uke: ${parMin(M.pw.ms)} min og ${M.pw.n} oppgaver.</p></section>`+
     parRecHTML(M,who)+parErrHTML(M)+
     `<section class="par-sec" id="par-sec-top"><h2>📚 Oversikt per tema</h2><p class="par-note">Riktig = riktig på første forsøk. «Totalt» gjelder de siste 60 dagene.</p>${M.grades.map(parGradeHTML).join('')}${parStarsInfoHTML()}</section>`+
-    parTimeHTML(M)+parSetHTML(M)+
+    parTimeHTML(M)+parSetHTML(M)+parBkHTML()+
     `<footer class="par-foot"><p>Alt lagres bare på denne enheten. Ingenting sendes noe sted.</p><button type="button" class="par-back" onclick="parentsBack()">← ${PAR.from==='parent'?'Tilbake til rapporten':'Tilbake til spillet'}</button></footer><div class="par-saved" id="par-saved" role="status" aria-live="polite"></div></div>`;
+}
+
+// ============================================================
+// TA MED HELTEN: sikkerhetskopi som fil, hent fra fil, varig lagring
+// ============================================================
+// Fil: {app:'mattehelten',v:1,saved:<iso>,data:{<nøkkel>:<teksten slik den står i localStorage>}} med bare spillets nøkler
+// (mh_*, hs_*, adapt_*): nettstedet deles med andre prosjekter, så andre nøkler røres aldri, verken ved lagring eller henting.
+// mh_backup = {at:<ms for siste kopi>, imp:<ms da en kopi ble hentet>} hører til enheten og er ikke med i filen.
+// Henting: valider alt først (app, v, nøkler, størrelse). Feil fil = vennlig melding, ingenting endres. Bekreftet: spillets nøkler
+// fjernes, filens skrives, og går noe galt (fullt lager), legges det gamle tilbake. Så lastes siden på nytt.
+const PAR_BK_RE=/^(mh_|hs_|adapt_)/,PAR_BK_MAX=4e6,PAR_BK_KEYS=5000,PAR_BK_OLD=30,PAR_BK_DAYS=7;
+const PAR_BK={pend:null,msg:'',kind:'',persist:null,asked:false};
+function parBkKey(k){return typeof k==='string'&&k.length<=200&&PAR_BK_RE.test(k);}
+// Spillets nøkler på enheten (uten mh_backup)
+function parBkKeys(){const a=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(parBkKey(k)&&k!=='mh_backup')a.push(k);}}catch(e){}return a.sort();}
+function parBkData(){const d={};parBkKeys().forEach(k=>{const v=localStorage.getItem(k);if(v!=null)d[k]=v;});return d;}
+function parBkInfo(){const b=mhLoad('mh_backup',{});return b&&typeof b==='object'&&!Array.isArray(b)?b:{};}
+function parBkFile(now){return{app:'mattehelten',v:1,saved:(now||new Date()).toISOString(),data:parBkData()};}
+// Filnavn: mattehelten-<navn>-<YYYY-MM-DD>.json (navnet uten æøå og tegn som filsystemer ikke liker)
+function parBkSlug(n){const s=String(n||'').toLowerCase().replace(/æ/g,'ae').replace(/ø/g,'o').replace(/å/g,'a').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,24).replace(/-+$/,'');return s||'helt';}
+function parBkName(){return `mattehelten-${parBkSlug(parName())}-${mhDay(0)}.json`;}
+function parBkDay(ms){const d=new Date(ms);return isFinite(d.getTime())?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`:'';}
+function parBkDate(ms){const d=new Date(ms);if(!isFinite(d.getTime()))return 'ukjent dato';return `${d.getDate()}. ${PAR_MON[d.getMonth()]} ${d.getFullYear()} kl. ${String(d.getHours()).padStart(2,'0')}.${String(d.getMinutes()).padStart(2,'0')}`;}
+// Kort oppsummering av en lagring (filens data eller enhetens): helt, klasse, stjerner, kroner, spilledager
+function parBkSum(d){
+  const J=k=>{if(typeof d[k]!=='string')return null;try{return JSON.parse(d[k]);}catch(e){return null;}},O=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:null;
+  const p=O(J('mh_player')),L=O(J('mh_learn'))||{},st=O(J('mh_settings'))||{},pr=O(J('mh_prog3'))||{};
+  let stars=0,crowns=0,gmax=0;
+  Object.keys(CUR).forEach(g=>(CUR[g].topics||[]).forEach(t=>{
+    const e=O(L[g+':'+t.id]),R=typeof mstRounds==='function'?mstRounds(e):[],lg=parseInt(d[`mh_mst_${g}_${t.id}`]||'0',10)||0;
+    const s=Math.max(0,Math.min(3,Math.max(e&&+e.s||0,typeof mstCalc==='function'?mstCalc(R):0,lg>=100?3:lg>=70?1:0)));
+    stars+=s;if(e&&e.cr)crowns++;if(s>0||R.length||lg>0)gmax=Math.max(gmax,+g);}));
+  const nm=p&&typeof p.name==='string'&&p.name.trim()?p.name.trim().slice(0,24):'Helt',em=p&&typeof p.emoji==='string'&&p.emoji.length<=12?p.emoji:'🦸';
+  return{name:nm,emoji:em,grade:Math.max(+st.startGrade===2?2:1,gmax),stars,crowns,days:Math.max(0,Math.round(+pr.days||0)),has:!!p};
+}
+// Sjekk en fil (tekst). {ok:true,f,sum,at} eller {ok:false,why}. Endrer ingenting.
+function parBkCheck(txt){
+  const no=why=>({ok:false,why});
+  if(typeof txt!=='string'||!txt.trim())return no('Filen er tom.');
+  if(txt.length>PAR_BK_MAX)return no('Filen er for stor til å være en kopi fra Mattehelten.');
+  let f;try{f=JSON.parse(txt.replace(/^﻿/,''));}catch(e){return no('Filen kan ikke leses. Den kan være ødelagt eller ikke ferdig lastet ned.');}
+  if(!f||typeof f!=='object'||Array.isArray(f)||f.app!=='mattehelten')return no('Dette er ikke en kopi fra Mattehelten.');
+  if(f.v!==1)return no(typeof f.v==='number'&&f.v>1?'Kopien er laget av en nyere utgave av spillet. Last inn siden på nytt og prøv igjen.':'Kopien har en ukjent utgave.');
+  const d=f.data;if(!d||typeof d!=='object'||Array.isArray(d))return no('Kopien mangler fremgang.');
+  const ks=Object.keys(d);if(!ks.length)return no('Kopien er tom.');
+  if(ks.length>PAR_BK_KEYS||ks.some(k=>!parBkKey(k)||typeof d[k]!=='string'))return no('Kopien inneholder noe som ikke hører til spillet.');
+  if('mh_player' in d){let p=null;try{p=JSON.parse(d.mh_player);}catch(e){}if(!p||typeof p!=='object'||Array.isArray(p))return no('Kopien er ødelagt.');}
+  const at=Date.parse(f.saved);
+  return{ok:true,f,sum:parBkSum(d),at:isFinite(at)?at:null};
+}
+// Skriv en sjekket fil: fjern spillets nøkler, skriv filens. Ruller tilbake ved feil. Gir true/false.
+function parBkApply(f,now){
+  if(!f||!f.data||typeof f.data!=='object')return false;
+  const old=parBkData(),ks=Object.keys(f.data).filter(k=>parBkKey(k)&&k!=='mh_backup'&&typeof f.data[k]==='string');
+  try{parBkKeys().forEach(k=>localStorage.removeItem(k));ks.forEach(k=>localStorage.setItem(k,f.data[k]));}
+  catch(e){try{parBkKeys().forEach(k=>localStorage.removeItem(k));Object.keys(old).forEach(k=>localStorage.setItem(k,old[k]));}catch(e2){}return false;}
+  const at=Date.parse(f.saved),t=now||Date.now();mhSave('mh_backup',{at:isFinite(at)?at:t,imp:t});
+  return true;
+}
+// Testmodus (?boss=N, ?jul=N) ruller tilbake alt når siden lukkes: da kan ingenting lagres eller hentes
+function parBkTest(){try{return !!((typeof bossTestSnap!=='undefined'&&bossTestSnap)||(typeof julSnap!=='undefined'&&julSnap));}catch(e){return false;}}
+// Påminnelse (bare her): siste kopi er over 30 dager gammel, eller ingen kopi etter 7 spilledager
+function parBkDue(now){
+  const b=parBkInfo(),at=+b.at||0,days=typeof funDays==='function'?funDays():Math.max(0,+(typeof prog==='object'&&prog&&prog.days)||0);
+  if(at)return((now||Date.now())-at)/864e5>PAR_BK_OLD?'old':'';
+  return days>=PAR_BK_DAYS?'never':'';
+}
+function parBkCanShare(){try{return typeof navigator!=='undefined'&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&typeof File==='function'&&navigator.canShare({files:[new File(['{}'],'x.json',{type:'application/json'})]});}catch(e){return false;}}
+// Varig lagring: spør nettleseren én gang per oppstart (stille), og husk svaret til siden
+function parPersistInit(){
+  if(PAR_BK.asked)return;PAR_BK.asked=true;
+  try{const s=typeof navigator!=='undefined'&&navigator.storage;if(!s||typeof s.persisted!=='function')return;
+    s.persisted().then(p=>p||(typeof s.persist==='function'?s.persist():false)).then(p=>{PAR_BK.persist=!!p;parBkSafeUpd();},()=>{});}catch(e){}
+}
+function parBkSafeHTML(){
+  return PAR_BK.persist?'<p class="par-bk-safe par-bk-on" id="par-bk-safe">🔒 Lagringen er beskyttet. Nettleseren sletter den ikke av seg selv.</p>'
+    :'<p class="par-bk-safe" id="par-bk-safe">Nettleseren kan slette fremgangen hvis det blir lite plass, eller hvis spillet ikke brukes på en stund. Ta en kopi av og til.</p>';
+}
+function parBkSafeUpd(){try{const e=document.getElementById('par-bk-safe');if(e&&e.outerHTML!=null)e.outerHTML=parBkSafeHTML();}catch(e){}}
+function parBkNudgeHTML(){
+  const due=parBkDue();if(!due||parBkTest())return '<div id="par-bk-nudge"></div>';
+  return `<div class="par-bk-nudge" id="par-bk-nudge"><span>💾 ${due==='old'?'Det er over en måned siden forrige kopi av fremgangen.':'Fremgangen har ingen kopi ennå.'}</span><button type="button" onclick="parGo('bk')">Ta en kopi</button></div>`;
+}
+function parBkCardHTML(x,lbl,extra){
+  return `<div class="par-bk-card"><div class="par-bk-lbl">${lbl}</div><div class="par-bk-row"><span class="par-bk-emo" aria-hidden="true">${parEsc(x.emoji)}</span><div><b>${parEsc(x.name)}</b>`+
+    `<div class="par-bk-facts">${x.grade}. klasse · ⭐ ${x.stars}${x.crowns?` · 👑 ${x.crowns}`:''} · 🌙 ${x.days} ${x.days===1?'spilledag':'spilledager'}</div>${extra||''}</div></div></div>`;
+}
+// Den delen av seksjonen som endrer seg (tegnes på nytt uten resten av siden)
+function parBkBoxHTML(){
+  if(parBkTest())return '<p class="par-bk-msg par-bk-err">Testmodus: kopier kan ikke lagres eller hentes nå. Åpne spillet uten ?boss= eller ?jul= i adressen.</p>';
+  const b=parBkInfo(),P=PAR_BK.pend;
+  let h=`<p class="par-bk-last">${+b.at?`Siste kopi: <b>${parWhen(parBkDay(+b.at))}</b>`:'Ingen kopi ennå.'}</p>${parBkSafeHTML()}`;
+  if(P){
+    h+=`<div class="par-bk-conf" role="group" aria-label="Hent fremgang fra fil">${parBkCardHTML(P.sum,'I filen',`<small>Lagret ${P.at?parBkDate(P.at):'(ukjent dato)'}</small>`)}`+
+      `${parBkCardHTML(parBkSum(parBkData()),'Nå på denne enheten')}`+
+      `<p class="par-bk-warn">⚠️ Dette erstatter fremgangen på denne enheten.</p>`+
+      `<div class="par-bk-btns"><button type="button" class="par-bk-yes" id="par-bk-yes" onclick="parBkImport()">Bytt til kopien</button><button type="button" class="par-bk-no" onclick="parBkCancel()">Avbryt</button></div></div>`;
+  }else{
+    h+=`<div class="par-bk-btns"><button type="button" class="par-go par-bk-save" onclick="parBkSave()">💾 Lagre fremgang</button><button type="button" class="par-bk-get" onclick="parBkPick()">📂 Hent fremgang</button></div>`+
+      (parBkCanShare()?'<button type="button" class="par-bk-dl" onclick="parBkSave(true)">Last ned som fil i stedet</button>':'');
+  }
+  if(PAR_BK.msg)h+=`<p class="par-bk-msg${PAR_BK.kind?' par-bk-'+PAR_BK.kind:''}">${PAR_BK.msg}</p>`;
+  return h;
+}
+function parBkHTML(){
+  return `<section class="par-sec" id="par-sec-bk"><h2>💾 Ta med helten</h2>`+
+    `<p class="par-lead">Fremgangen ligger bare i denne nettleseren. Lagre en kopi som fil. Den kan hentes inn igjen på et nytt nettbrett, eller hvis noe er slettet.</p>`+
+    `<div id="par-bk-box" aria-live="polite">${parBkBoxHTML()}</div>`+
+    `<input type="file" id="par-bk-file" accept=".json,application/json" hidden onchange="parBkPicked(this)"></section>`;
+}
+function parBkRender(focusId){
+  try{const e=document.getElementById('par-bk-box');if(e)e.innerHTML=parBkBoxHTML();const n=document.getElementById('par-bk-nudge');if(n&&n.outerHTML!=null)n.outerHTML=parBkNudgeHTML();
+    const f=focusId&&document.getElementById(focusId);if(f&&f.focus)f.focus({preventScroll:true});}catch(e){}
+}
+function parBkSay(msg,kind){PAR_BK.msg=msg||'';PAR_BK.kind=kind||'';}
+function parBkDone(name){
+  mhSave('mh_backup',Object.assign(parBkInfo(),{at:Date.now()}));
+  parBkSay(`✓ Kopien er laget: <b>${parEsc(name)}</b>. Legg den et trygt sted, for eksempel i e-posten eller i Filer.`,'ok');parBkRender();
+}
+function parBkDownload(txt,name){
+  try{const b=new Blob([txt],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;a.style.display='none';
+    document.body.appendChild(a);a.click();setTimeout(()=>{try{URL.revokeObjectURL(u);a.remove();}catch(e){}},2000);return true;}catch(e){return false;}
+}
+// «💾 Lagre fremgang»: del filen (AirDrop, e-post …) der det går, ellers vanlig nedlasting. dl = alltid nedlasting.
+function parBkSave(dl){
+  if(parBkTest())return false;
+  const txt=JSON.stringify(parBkFile()),name=parBkName();PAR_BK.pend=null;
+  if(!dl&&parBkCanShare()){
+    let file=null;try{file=new File([txt],name,{type:'application/json'});}catch(e){}
+    if(file){navigator.share({files:[file],title:'Mattehelten'}).then(()=>parBkDone(name),e=>{
+      if(e&&e.name==='AbortError'){parBkSay('Ingen kopi ble lagret.','');parBkRender();return;} // avbrutt av den voksne
+      if(parBkDownload(txt,name))parBkDone(name);else{parBkSay('Kopien kunne ikke lagres. Prøv igjen.','err');parBkRender();}});
+      return 'share';}
+  }
+  if(parBkDownload(txt,name)){parBkDone(name);return 'dl';}
+  parBkSay('Kopien kunne ikke lagres i denne nettleseren.','err');parBkRender();return false;
+}
+// «📂 Hent fremgang»: filvelger → sjekk → vis hva som er i filen → bekreft
+function parBkPick(){if(parBkTest())return;parBkSay('');const i=document.getElementById('par-bk-file');if(i){i.value='';i.click();}}
+function parBkPicked(inp){const f=inp&&inp.files&&inp.files[0];if(inp)try{inp.value='';}catch(e){}if(f)parBkRead(f);}
+function parBkRead(file){
+  if(!file)return;
+  if(file.size>PAR_BK_MAX){parBkShow({ok:false,why:'Filen er for stor til å være en kopi fra Mattehelten.'});return;}
+  const fail=()=>parBkShow({ok:false,why:'Filen kunne ikke leses.'});
+  try{if(typeof FileReader==='function'){const r=new FileReader();r.onload=()=>parBkShow(parBkCheck(String(r.result||'')));r.onerror=fail;r.readAsText(file);}
+    else file.text().then(t=>parBkShow(parBkCheck(t)),fail);}catch(e){fail();}
+}
+function parBkShow(c){
+  if(c&&c.ok){PAR_BK.pend=c;parBkSay('');parBkRender('par-bk-yes');}
+  else{PAR_BK.pend=null;parBkSay(`Denne filen kan ikke brukes. ${parEsc(c&&c.why||'')} Ingenting er endret.`,'err');parBkRender();}
+}
+function parBkCancel(){PAR_BK.pend=null;parBkSay('Ingenting er endret.','');parBkRender();}
+function parBkImport(){
+  const P=PAR_BK.pend;if(!P||parBkTest())return false;PAR_BK.pend=null;
+  if(!parBkApply(P.f)){parBkSay('Fremgangen kunne ikke hentes (lite plass i nettleseren?). Ingenting er endret.','err');parBkRender();return false;}
+  parBkSay(`✓ Fremgangen til ${parEsc(P.sum.name)} er hentet. Spillet starter på nytt …`,'ok');parBkRender();
+  try{if(typeof location!=='undefined'&&location.reload)setTimeout(()=>location.reload(),900);}catch(e){}
+  return true;
 }
 
 // ============================================================
@@ -367,7 +526,7 @@ function parentsRender(){const sc=parentsScreen(),h=parHTML();if(sc)sc.innerHTML
 function parentsOpen(from){
   const sc=parentsScreen();if(!sc)return false;
   if(!from){const cur=document.querySelector&&document.querySelector('.screen.active');from=cur&&cur.id?String(cur.id).replace(/^screen-/,''):'grades';}
-  PAR.from=from==='parent'?'parent':'grades';PAR.opened++;
+  PAR.from=from==='parent'?'parent':'grades';PAR.opened++;PAR_BK.pend=null;PAR_BK.msg='';
   parentsRender();
   if(typeof showScreen==='function')showScreen('parents');
   try{const b=sc.querySelector&&sc.querySelector('.par-back');if(b&&b.focus)b.focus({preventScroll:true});}catch(e){} // tastatur: start øverst på siden
@@ -453,3 +612,4 @@ function parentsEntry(){
   sc.appendChild(b);return b;
 }
 try{parentsEntry();}catch(e){}
+try{parPersistInit();}catch(e){} // varig lagring (Ta med helten)

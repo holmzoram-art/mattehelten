@@ -177,3 +177,30 @@
 /* Kladdeboka hører til kampen: skjul den på foreldresiden */
 .main-flex:has(#screen-parents.active){justify-content:center;}
 .main-flex:has(#screen-parents.active) .scratch-col,body:has(#screen-parents.active) .scratch-toggle-btn{display:none!important;}
+
+/* Ta med helten: kopi av fremgangen (parBk*) */
+.par-bk-nudge{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px 0 2px;padding:9px 12px;border-radius:var(--rs);background:rgba(6,214,255,.08);border:1px solid rgba(6,214,255,.35);font-size:.84rem;font-weight:700;}
+.par-bk-nudge span{flex:1 1 200px;}
+.par-bk-nudge button{min-height:40px;padding:6px 14px;border-radius:99px;border:1px solid rgba(6,214,255,.5);background:rgba(6,214,255,.14);color:var(--white);font-family:'Nunito',sans-serif;font-weight:800;font-size:.84rem;cursor:pointer;}
+.par-bk-last{font-weight:700;}
+.par-bk-safe{font-size:.8rem;font-weight:700;color:var(--muted);}
+.par-bk-safe.par-bk-on{color:var(--green);}
+.par-bk-btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px;}
+.par-bk-btns>button{flex:1 1 180px;min-height:48px;}
+.par-bk-get,.par-bk-no{padding:10px 14px;border-radius:var(--rs);border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:var(--white);font-family:'Fredoka One',cursive;font-size:1rem;cursor:pointer;}
+.par-bk-get:hover,.par-bk-no:hover{background:rgba(255,255,255,.14);}
+.par-bk-dl{min-height:40px;padding:6px 2px;border:none;background:none;color:var(--cyan);font-family:'Nunito',sans-serif;font-weight:800;font-size:.8rem;text-decoration:underline;cursor:pointer;}
+.par-bk-conf{margin:10px 0 4px;}
+.par-bk-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:var(--rs);padding:9px 12px;margin-bottom:8px;}
+.par-bk-conf .par-bk-card:first-child{border-color:rgba(6,214,255,.45);background:rgba(6,214,255,.07);}
+.par-bk-lbl{font-size:.68rem;font-weight:900;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin-bottom:4px;}
+.par-bk-row{display:flex;align-items:center;gap:10px;}
+.par-bk-emo{font-size:1.9rem;line-height:1;flex:0 0 auto;}
+.par-bk-row b{font-size:1rem;overflow-wrap:anywhere;}
+.par-bk-facts{font-size:.82rem;font-weight:700;color:rgba(255,255,255,.85);}
+.par-bk-row small{display:block;font-size:.74rem;color:var(--muted);font-weight:700;}
+.par-bk-warn{margin:6px 0 0!important;padding:8px 12px;border-radius:10px;background:rgba(255,107,53,.12);border:1px solid rgba(255,107,53,.4);font-weight:800;color:#ffd0bd;}
+.par-bk-yes{padding:10px 14px;border:none;border-radius:var(--rs);background:linear-gradient(135deg,#ff8a50,var(--orange));color:#1a1030;font-family:'Fredoka One',cursive;font-size:1.02rem;cursor:pointer;}
+.par-bk-msg{margin-top:8px!important;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.06);font-weight:700;font-size:.86rem;}
+.par-bk-msg.par-bk-ok{background:rgba(0,255,136,.08);border:1px solid rgba(0,255,136,.35);color:#c8ffe4;}
+.par-bk-msg.par-bk-err{background:rgba(255,68,102,.1);border:1px solid rgba(255,68,102,.45);color:#ffd3dc;}

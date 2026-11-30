@@ -121,6 +121,10 @@ button,.map-node,.char-card,.sk-card,.boss-gate,.topic-btn,[onclick]{touch-actio
 .bk-stay:active{transform:translateY(3px);box-shadow:var(--glow-g),0 2px 0 rgba(0,0,0,.3);}
 .bk-stop{border:2px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:#fff;font-size:1.3rem;min-height:56px;}
 .bk-stop:active{transform:scale(.97);}
+/* «Fortsett der du slapp?» (battle.js: pauseAsk) – samme kort som over, med prikker for oppgavene som er gjort */
+.pz-dots{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.pz-dots i{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.25);}
+.pz-dots i.on{background:var(--gold);border-color:var(--gold);box-shadow:0 0 8px rgba(255,217,61,.5);}
 
 /* ---- Ingen norsk stemme: beskjed til voksne (speech.js: ttsNote*) ---- */
 .tts-note{position:fixed;inset:0;z-index:900;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(13,11,30,.88);overflow-y:auto;}

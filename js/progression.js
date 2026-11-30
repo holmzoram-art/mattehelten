@@ -43,6 +43,16 @@ const PG_ITEMS=[
   {id:'pizza',slot:'fx',emoji:'🍕',name:'Pizzaregn',price:75,rain:['🍕']},
   {id:'diamonds',slot:'fx',emoji:'💎',name:'Diamantregn',price:110,boss:3,rain:['💎'],colors:['#06d6ff','#a855f7','#ffffff']},
   {id:'fireworks',slot:'fx',emoji:'🎆',name:'Fyrverkeri',price:200,rain:['🎆','🎇','✨'],colors:['#ffd93d','#ff4466','#06d6ff','#a855f7','#00ff88']},
+  // Julegaver (jul.js): jul = luken som gir dem. Kan ikke kjøpes; vises i butikken som «🎁 Julegave» når barnet har fått dem.
+  {id:'nisselue',slot:'hat',emoji:'🎅',name:'Nisselue',price:0,jul:1},
+  {id:'snoaura',slot:'aura',emoji:'❄️',name:'Snøaura',price:0,jul:4},
+  {id:'rein',slot:'pet',emoji:'🦌',name:'Reinsdyr-kalv',price:0,jul:7},
+  {id:'snofall',slot:'fx',emoji:'✨',name:'Snøfall-seier',price:0,jul:10,rain:['❄️','❄️','⛄','✨'],colors:['#ffffff','#bfe9ff','#06d6ff']},
+  {id:'snomann',slot:'pet',emoji:'⛄',name:'Mini-snømann',price:0,jul:13},
+  {id:'juletrehatt',slot:'hat',emoji:'🎄',name:'Juletre-hatt',price:0,jul:16},
+  {id:'pingvin',slot:'pet',emoji:'🐧',name:'Pingvin',price:0,jul:19},
+  {id:'stjernelue',slot:'hat',emoji:'⭐',name:'Stjernelue',price:0,jul:22},
+  {id:'julekrone',slot:'hat',emoji:'👑',name:'Julekrone',price:0,jul:24},
 ];
 const pgMQ=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):null;
 function pgRM(){return !!(pgMQ&&pgMQ.matches);} // reduced motion: keep the information, drop the movement
@@ -52,7 +62,7 @@ function pgEsc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 function pgItem(id){return PG_ITEMS.find(i=>i.id===id)||null;}
 function pgOwned(){const o=pgLoad('mh_shop_owned',[]);return Array.isArray(o)?o:[];}
 function pgEquipped(){const e=pgLoad('mh_shop_equipped',{});return e&&typeof e==='object'&&!Array.isArray(e)?e:{};}
-function pgItemOpen(it){return !it.boss||isBossDefeated(it.boss);}
+function pgItemOpen(it){if(it.jul)return pgOwned().includes(it.id);return !it.boss||isBossDefeated(it.boss);} // julegaver: bare når de er gitt
 function pgActive(n){return !!document.getElementById('screen-'+n)?.classList.contains('active');}
 // Animate fn(e) with e going 0→1 (ease in-out). Finishes at once with reduced motion; a timer backs up rAF.
 function pgAnim(ms,fn){return new Promise(res=>{let done=false;const end=()=>{if(done)return;done=true;fn(1);res();};if(pgRM()||!(ms>0))return end();const t0=performance.now();const f=now=>{if(done)return;const t=Math.min(1,(now-t0)/ms);if(t>=1)return end();fn(t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2);requestAnimationFrame(f);};requestAnimationFrame(f);setTimeout(end,ms+700);});}
@@ -532,17 +542,17 @@ function pgShopDraw(){
   if(!sel){info.innerHTML='<b>Prøv noe! 👆</b><span>Trykk på en ting for å se den på helten din.</span>';act.style.display='none';}
   else{
     const has=own.includes(sel.id),on=has&&eq[sel.slot]===sel.id,B=sel.boss&&BOSSES[sel.boss];
-    info.innerHTML=`<b>${sel.emoji} ${pgEsc(sel.name)}</b><span>${!pgItemOpen(sel)&&B?`🔒 Slå ${B.emoji} ${pgEsc(B.name)} først!`:PG_SLOTS.find(s=>s.id===sel.slot).desc}</span>`;
+    info.innerHTML=`<b>${sel.emoji} ${pgEsc(sel.name)}</b><span>${!pgItemOpen(sel)&&B?`🔒 Slå ${B.emoji} ${pgEsc(B.name)} først!`:sel.jul?`🎁 Julegave fra luke ${sel.jul}!`:PG_SLOTS.find(s=>s.id===sel.slot).desc}</span>`;
     if(!pgItemOpen(sel))act.style.display='none';
     else if(on){act.textContent='Ta av';act.classList.add('pg-soft');}
     else if(has)act.textContent='Ta på ✨';
     else if(prog.coins>=sel.price){act.textContent=`Kjøp for 🪙 ${sel.price}`;act.classList.add('pg-buy');}
     else{act.textContent=`Samle ${sel.price-prog.coins} 🪙 til!`;act.disabled=true;}
   }
-  document.getElementById('pg-shop-list').innerHTML=PG_SLOTS.map(s=>`<div class="pg-shop-sec"><div class="pg-shop-sec-title">${s.icon} ${s.name}</div><div class="pg-shop-grid">${PG_ITEMS.filter(i=>i.slot===s.id).map(i=>{
+  document.getElementById('pg-shop-list').innerHTML=PG_SLOTS.map(s=>`<div class="pg-shop-sec"><div class="pg-shop-sec-title">${s.icon} ${s.name}</div><div class="pg-shop-grid">${PG_ITEMS.filter(i=>i.slot===s.id&&(!i.jul||own.includes(i.id))).map(i=>{ // julegaver vises først når de er gitt
     const has=own.includes(i.id),on=has&&eq[s.id]===i.id,op=pgItemOpen(i),B=i.boss&&BOSSES[i.boss];
-    const tag=on?'✓ På deg':has?'Din!':!op?`🔒 ${B?B.emoji:''}`:`🪙 ${i.price}`;
-    const cls=['pg-item',on&&'on',has&&'owned',!op&&'locked',!has&&op&&prog.coins<i.price&&'dear',pgSel===i.id&&'sel'].filter(Boolean).join(' ');
+    const tag=on?'✓ På deg':i.jul?'🎁 Julegave':has?'Din!':!op?`🔒 ${B?B.emoji:''}`:`🪙 ${i.price}`;
+    const cls=['pg-item',on&&'on',has&&'owned',i.jul&&'jul',!op&&'locked',!has&&op&&prog.coins<i.price&&'dear',pgSel===i.id&&'sel'].filter(Boolean).join(' ');
     return `<button class="${cls}" onclick="pgShopPick('${i.id}')"><span class="pg-item-emoji"${s.id==='aura'?` data-pg-aura="${i.id}"`:''}${s.id==='pet'?` data-fig-pet="${i.id}"`:''}>${i.emoji}</span><span class="pg-item-name">${pgEsc(i.name)}</span><span class="pg-item-tag">${tag}</span></button>`;}).join('')}</div></div>`).join('');
   if(typeof figPet==='function')document.querySelectorAll('#pg-shop-list [data-fig-pet]').forEach(e=>figPet(e,e.getAttribute('data-fig-pet'))); // pets som bilder
 }

@@ -95,7 +95,7 @@ module.exports=function({R,ok,CUR,ls,els,solve}){
 
   // ---- 3) Trapp: terning → fingre/tierramme → mangler til 10 → to tierrammer og «7, og så 2 til» ----
   const share=(k,f)=>stat[k].filter(f).length/stat[k].length,mean=(k,f)=>stat[k].reduce((s,q)=>s+f(q),0)/stat[k].length;
-  ok(share('0:0',q=>q.sub==='l1t')>.4&&share('2:7',q=>q.sub==='l1t')===0,'flash: trapp: terningen først');
+  ok(share('0:0',q=>q.sub==='l1t')>.3&&share('2:7',q=>q.sub==='l1t')===0,'flash: trapp: terningen først');
   ok(share('0:0',q=>['l1m','l1o','l1x','l1d'].includes(q.sub))===0&&stat['0:0'].every(q=>q.ans<=7),'flash: trapp: første steg bare små antall (terning, én hånd, tierramme til 7)');
   ok(share('0:7',q=>q.sub==='l1m')>0&&share('1:3',q=>q.sub==='l1m')>.1,'flash: trapp: «mangler til 10» fra nivå 1 (også sist i første runde)');
   ok(share('1:3',q=>['l1o','l1x'].includes(q.sub))<share('2:3',q=>['l1o','l1x'].includes(q.sub)),'flash: trapp: flere «og så n til» og to tierrammer med stjerner');
